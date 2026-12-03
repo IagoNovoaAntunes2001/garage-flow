@@ -184,7 +184,10 @@ jobs:
           set -euo pipefail
           database_host=$(aws rds describe-db-instances --region "$AWS_REGION" --db-instance-identifier "$DB_INSTANCE" --query 'DBInstances[0].Endpoint.Address' --output text)
           test -n "$database_host"
-          kubectl apply -f k8s/configmap.yaml -f k8s/runtime-config.yaml -f k8s/service.yaml -f k8s/hpa.yaml
+          sed \
+            -e "s/tags.datadoghq.com\/version: \"dev\"/tags.datadoghq.com\/version: \"$IMAGE_TAG\"/" \
+            k8s/hpa.yaml > "$RUNNER_TEMP/garage-flow-hpa.yaml"
+          kubectl apply -f k8s/configmap.yaml -f k8s/runtime-config.yaml -f k8s/service.yaml -f "$RUNNER_TEMP/garage-flow-hpa.yaml"
           kubectl create configmap garage-flow-runtime --from-literal="DATABASE_URL=jdbc:postgresql://$database_host:5432/garageflow" --dry-run=client -o yaml | kubectl apply -f -
           sed \
             -e "s/tags.datadoghq.com\/version: \"dev\"/tags.datadoghq.com\/version: \"$IMAGE_TAG\"/" \

@@ -1,6 +1,6 @@
 # Handoff — fase 3 completa do Garage Flow
 
-**Data**: 2026-12-03 (sessão 5 — US3/US4/US5 locais/versionadas T030–T032, T035–T037, T041–T043 concluídas)
+**Data**: 2026-12-03 (sessão 6 — revisão estática da spec 003 registrada; implementação permanece no estado da sessão 5)
 **Workspace correto**: `/Users/yasminramosnovoa/AndroidStudioProjects/garage-flow`
 **Branch atual**: `feature/fase3-observabilidade-datadog`
 **Origem**: clone de `https://github.com/IagoNovoaAntunes2001/garage-flow.git`
@@ -10,11 +10,23 @@
 > handoff com o estado exato e prossiga em nova sessão. Nunca continue operando com
 > contexto degradado. O responsável deve ser avisado antes da troca de sessão.
 
-## Estado atual — LEIA PRIMEIRO (atualizado 2026-12-03, sessão 5)
+## Estado atual — LEIA PRIMEIRO (atualizado 2026-12-03, sessão 6)
 
 **Fase**: spec 003 T001–T028 e T030–T032/T035–T037/T041–T043 concluídas e validadas somente em artefatos locais/versionados. T029, T033, T034 e T038–T040 permanecem bloqueadas porque exigem conta Datadog, cluster, canal externo, aplicação real ou falha controlada autorizada. Próxima frente segura: revisão humana/PR dos artefatos locais ou continuar pendências não externas; não executar ações externas sem autorização explícita.
 **O trabalho foi commitado e a branch foi publicada no remoto.** Commit principal: `1bcd7d6` (`feat: consolidar observabilidade e planejamento da fase 3`). Antes de qualquer nova alteração, confirmar `git status --short --branch` e `git log --oneline -3`. Não apagar, não resetar e não usar `git clean` em trabalho alheio.
 
+### Sessão 6 — revisão estática sem ações externas (2026-12-03)
+
+- Estado inicial confirmado: branch `feature/fase3-observabilidade-datadog`, sincronizada com `origin`, working tree limpo; HEAD remoto/local `ecd7192` (`docs: registrar publicação da branch da fase 3`). **Nenhuma** ação em AWS, Kubernetes, GitHub ou Datadog foi executada; nenhum segredo foi escrito.
+- Leituras obrigatórias refeitas: handoff, `docs/operations/observability-validation.md`, `specs/003-observabilidade-datadog/tasks.md`, contratos, plano, pesquisa, modelo, quickstart, spec e constituição.
+- Verificações locais executadas nesta revisão: `scripts/validate-k8s-observability.sh` ✅ 56 verificações; parse JSON dos dois dashboards e de `monitors.json` ✅; parse YAML de deployment/service/hpa/values/secret exemplo ✅.
+- Achados estáticos que devem ser corrigidos ou confirmados antes de T029/T033/T038:
+  1. `k8s/deployment.yaml` tem unified service tags somente no template do pod; a configuração completa recomendada pela Datadog também coloca `tags.datadoghq.com/env|service|version` no metadata do workload pai (Deployment). Avaliar também o HPA, porque métricas `kubernetes_state.hpa.*` só carregam `env/service/version` se essas labels estiverem no objeto consultado.
+  2. O dashboard operacional ainda não cobre integralmente o contrato de capacidade: mostra CPU/memória versus request e pods prontos, mas não mostra uso versus limit nem um widget de HPA com réplicas atuais/desejadas/mínimas/máximas.
+  3. A query do monitor de latência usa `p95(last_15m):p95:...`; a documentação de monitores/percentis de distribuição indica a forma `percentile(last_15m):p95:...`. Corrigir/validar antes de T038.
+  4. O runbook de falhas sugere busca de log por `@error_type:delivery_failed`, mas o log atual do worker não emite esse campo estruturado; a métrica possui a label, o log não. Ajustar o runbook ou a instrumentação de log antes da falha controlada.
+  5. Percentis de métricas de distribuição podem exigir ativação das “percentile aggregations” no Metrics Catalog da conta autorizada. T029 deve verificar isso para `garage_flow.http_server_requests_seconds` e `garage_flow.service_order_status_duration_seconds`; se ativação for necessária, é ação externa que exige autorização explícita e deve ser registrada.
+- Nenhum código/manifesto/dashboard/monitor foi alterado nesta revisão. Próximo passo seguro recomendado: em nova sessão ou após confirmação do responsável, executar uma fatia corretiva local pequena dos achados 1–4 e documentar o achado 5 como pré-requisito de T029; somente depois pedir autorização para validação externa.
 
 ### Spec 003 — sessão 5: T030–T032, T035–T037 e T041–T043 concluídas localmente
 

@@ -85,6 +85,7 @@ kubectl get pod -l app=garage-flow -o jsonpath='{.items[*].spec.containers[?(@.n
 
 Evidências esperadas no workload:
 
+- `tags.datadoghq.com/env|service|version` presentes no metadata do Deployment, no template do pod e no metadata do HPA, com `version` igual à tag real da imagem após renderização do deploy;
 - init containers de injeção do Datadog/Java criados pelo Admission Controller;
 - `DD_ENV=homologacao`, `DD_SERVICE=garage-flow`, `DD_VERSION` igual à tag real da imagem;
 - `DD_TRACE_AGENT_URL=unix:///var/run/datadog/apm.socket` ou configuração equivalente de socket;

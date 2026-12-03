@@ -2,6 +2,11 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: garage-flow
+  labels:
+    app: garage-flow
+    tags.datadoghq.com/env: "homologacao"
+    tags.datadoghq.com/service: "garage-flow"
+    tags.datadoghq.com/version: "dev"
 spec:
   replicas: 2
   selector:

@@ -62,10 +62,11 @@ Executar somente após autorização do responsável e confirmação da conta/or
    - logs JSON com `correlationId`;
    - traces com o mesmo serviço/ambiente/versão;
    - dashboards `Garage Flow — Operação` e `Garage Flow — Ordens de serviço` atualizados em até cinco minutos.
-6. Provocar falha controlada de notificação/integração previamente combinada. Resultado esperado: métrica de erro aumenta e alerta correspondente dispara dentro do limite definido.
-7. Restaurar a condição normal e confirmar recuperação do alerta.
-8. Revisar pelo menos 50 logs/traces da validação procurando senhas, tokens, segredos, documentos completos e payloads pessoais.
-9. Registrar evidências sem segredos em `docs/operations/` ou `docs/submission/`, incluindo horário, ambiente, versão, consultas usadas, resultados, pendências e limitações de amostragem.
+6. Verificar no Metrics Catalog se as distribuições `garage_flow.http_server_requests_seconds` e `garage_flow.service_order_status_duration_seconds` possuem “percentile aggregations” habilitadas. Se a ativação for necessária, ela é uma alteração externa da conta e só pode ocorrer com autorização explícita registrada; sem esse passo, consultas/monitores p50/p95 não devem ser considerados validados.
+7. Provocar falha controlada de notificação/integração previamente combinada. Resultado esperado: métrica de erro aumenta e alerta correspondente dispara dentro do limite definido.
+8. Restaurar a condição normal e confirmar recuperação do alerta.
+9. Revisar pelo menos 50 logs/traces da validação procurando senhas, tokens, segredos, documentos completos e payloads pessoais.
+10. Registrar evidências sem segredos em `docs/operations/` ou `docs/submission/`, incluindo horário, ambiente, versão, consultas usadas, resultados, pendências e limitações de amostragem.
 
 ## 4. Critérios de falha da validação
 

@@ -65,9 +65,12 @@ helm repo add aws-secrets-manager https://aws.github.io/secrets-store-csi-driver
 helm upgrade --install csi-secrets-store secrets-store-csi-driver/secrets-store-csi-driver --version 1.6.1 --namespace kube-system --set 'tokenRequests[0].audience=sts.amazonaws.com' --set 'tokenRequests[1].audience=pods.eks.amazonaws.com' --wait
 helm upgrade --install secrets-provider-aws aws-secrets-manager/secrets-store-csi-driver-provider-aws --version 3.1.4 --namespace kube-system --set secrets-store-csi-driver.install=false --wait
 kubectl apply -f ../k8s/service-account.yaml -f ../k8s/secret-provider-class.yaml
-kubectl apply -f ../k8s/configmap.yaml -f ../k8s/runtime-config.yaml -f ../k8s/service.yaml -f ../k8s/hpa.yaml
-kubectl create configmap garage-flow-runtime --from-literal='DATABASE_URL=jdbc:postgresql://ENDPOINT_RDS:5432/garageflow' --dry-run=client -o yaml | kubectl apply -f -
 RELEASE_VERSION=TAG_DA_IMAGEM_OU_COMMIT
+sed \
+  -e "s/tags.datadoghq.com\/version: \"dev\"/tags.datadoghq.com\/version: \"$RELEASE_VERSION\"/" \
+  ../k8s/hpa.yaml > /tmp/garage-flow-hpa.yaml
+kubectl apply -f ../k8s/configmap.yaml -f ../k8s/runtime-config.yaml -f ../k8s/service.yaml -f /tmp/garage-flow-hpa.yaml
+kubectl create configmap garage-flow-runtime --from-literal='DATABASE_URL=jdbc:postgresql://ENDPOINT_RDS:5432/garageflow' --dry-run=client -o yaml | kubectl apply -f -
 sed \
   -e "s/tags.datadoghq.com\/version: \"dev\"/tags.datadoghq.com\/version: \"$RELEASE_VERSION\"/" \
   -e "/name: APP_VERSION/{n;s/value: \"dev\"/value: \"$RELEASE_VERSION\"/;}" \

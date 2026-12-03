@@ -128,7 +128,7 @@
       "payload": {
         "name": "Garage Flow — latência p95 elevada em endpoints críticos",
         "type": "query alert",
-        "query": "p95(last_15m):p95:garage_flow.http_server_requests_seconds{service:garage-flow,env:homologacao} > 0.5",
+        "query": "percentile(last_15m):p95:garage_flow.http_server_requests_seconds{service:garage-flow,env:homologacao} > 0.5",
         "message": "p95 HTTP acima de 500 ms por 15 minutos. Validar carga, rotas afetadas, CPU/memória, RDS e comparação com baseline antes de escalar.\nAção inicial: seguir `docs/operations/runbook-application-health.md`.\n\nSem destinatário externo nesta definição versionada: T038 deve configurar o canal autorizado fora do repositório antes que o alerta seja considerado operacional. Não gravar e-mails, webhooks ou tokens aqui.",
         "priority": 3,
         "tags": [

@@ -342,7 +342,7 @@
     {
       "definition": {
         "type": "note",
-        "content": "## Capacidade — uso versus requests do workload",
+        "content": "## Capacidade — uso versus requests/limits e comportamento do HPA",
         "background_color": "blue",
         "font_size": "14",
         "text_align": "left",
@@ -355,7 +355,7 @@
     {
       "definition": {
         "type": "timeseries",
-        "title": "CPU — uso/request por pod (%)",
+        "title": "CPU — uso/request/limit por pod (%)",
         "title_size": "16",
         "title_align": "left",
         "show_legend": true,
@@ -380,12 +380,21 @@
                 "data_source": "metrics",
                 "name": "request",
                 "query": "sum:kubernetes.cpu.requests{service:$service,env:$env,version:$version,kube_container_name:backend} by {pod_name}"
+              },
+              {
+                "data_source": "metrics",
+                "name": "cpu_limit",
+                "query": "sum:kubernetes.cpu.limits{service:$service,env:$env,version:$version,kube_container_name:backend} by {pod_name}"
               }
             ],
             "formulas": [
               {
                 "formula": "(usage / 1000000000) / request * 100",
                 "alias": "% do request"
+              },
+              {
+                "formula": "(usage / 1000000000) / cpu_limit * 100",
+                "alias": "% do limit"
               }
             ],
             "display_type": "line",
@@ -401,7 +410,7 @@
     {
       "definition": {
         "type": "timeseries",
-        "title": "Memória — uso/request por pod (%)",
+        "title": "Memória — uso/request/limit por pod (%)",
         "title_size": "16",
         "title_align": "left",
         "show_legend": true,
@@ -426,12 +435,89 @@
                 "data_source": "metrics",
                 "name": "request",
                 "query": "sum:kubernetes.memory.requests{service:$service,env:$env,version:$version,kube_container_name:backend} by {pod_name}"
+              },
+              {
+                "data_source": "metrics",
+                "name": "memory_limit",
+                "query": "sum:kubernetes.memory.limits{service:$service,env:$env,version:$version,kube_container_name:backend} by {pod_name}"
               }
             ],
             "formulas": [
               {
                 "formula": "usage / request * 100",
                 "alias": "% do request"
+              },
+              {
+                "formula": "usage / memory_limit * 100",
+                "alias": "% do limit"
+              }
+            ],
+            "display_type": "line",
+            "style": {
+              "palette": "dog_classic",
+              "line_type": "solid",
+              "line_width": "normal"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "HPA — réplicas atuais/desejadas/mínimas/máximas",
+        "title_size": "16",
+        "title_align": "left",
+        "show_legend": true,
+        "legend_layout": "auto",
+        "legend_columns": [
+          "avg",
+          "min",
+          "max",
+          "value"
+        ],
+        "live_span": "4h",
+        "requests": [
+          {
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "current",
+                "query": "avg:kubernetes_state.hpa.current_replicas{service:$service,env:$env,version:$version,horizontalpodautoscaler:garage-flow}"
+              },
+              {
+                "data_source": "metrics",
+                "name": "desired",
+                "query": "avg:kubernetes_state.hpa.desired_replicas{service:$service,env:$env,version:$version,horizontalpodautoscaler:garage-flow}"
+              },
+              {
+                "data_source": "metrics",
+                "name": "minimum",
+                "query": "avg:kubernetes_state.hpa.min_replicas{service:$service,env:$env,version:$version,horizontalpodautoscaler:garage-flow}"
+              },
+              {
+                "data_source": "metrics",
+                "name": "maximum",
+                "query": "avg:kubernetes_state.hpa.max_replicas{service:$service,env:$env,version:$version,horizontalpodautoscaler:garage-flow}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "current",
+                "alias": "atuais"
+              },
+              {
+                "formula": "desired",
+                "alias": "desejadas"
+              },
+              {
+                "formula": "minimum",
+                "alias": "mínimas"
+              },
+              {
+                "formula": "maximum",
+                "alias": "máximas"
               }
             ],
             "display_type": "line",

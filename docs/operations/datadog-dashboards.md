@@ -6,7 +6,7 @@
 
 | Arquivo | Recurso | Observação |
 | --- | --- | --- |
-| `observability/datadog/dashboard-operacao.json` | `Garage Flow — Operação` | tráfego, erros, latência, pods, CPU/memória, restarts e lacuna AWS |
+| `observability/datadog/dashboard-operacao.json` | `Garage Flow — Operação` | tráfego, erros, latência, pods, CPU/memória versus request/limit, HPA, restarts e lacuna AWS |
 | `observability/datadog/dashboard-ordens-servico.json` | `Garage Flow — Ordens de serviço` | volume diário de OS, transições, duração por status, decisões, notificações e integrações |
 | `observability/datadog/monitors.json` | monitores obrigatórios | ver T038; não faz parte do procedimento de dashboards |
 
@@ -20,6 +20,8 @@ Os JSONs são corpos de `POST /api/v1/dashboard`. Eles usam template variables `
 4. Percentis são aproximações limitadas pelos buckets configurados na aplicação. A precisão é suficiente para operação/demonstração, não para SLO formal.
 5. Métricas de RDS/API Gateway/Lambda dependem da integração AWS-Datadog, atualmente manual e fora do MVP Terraform. Seus widgets foram mantidos para tornar a lacuna visível.
 6. As consultas ainda não foram executadas contra a conta real. T029/T033 devem confirmar nomes/tags e registrar divergências antes da demonstração.
+7. Percentis de distribuições dependem da ativação de “percentile aggregations” no Metrics Catalog da conta autorizada para `garage_flow.http_server_requests_seconds` e `garage_flow.service_order_status_duration_seconds`. T029 deve verificar esse pré-requisito; se a ativação for necessária, registrar autorização, horário e escopo. Sem ela, os widgets/monitores p50/p95 permanecem não validados.
+8. As labels `tags.datadoghq.com/env|service|version` ficam no metadata do Deployment, no template do pod e no HPA. O pipeline/manual de deploy substitui o placeholder `dev` pela tag real da imagem nos três lugares para que métricas Kubernetes State do workload/HPA carreguem as unified tags.
 
 ## Validação local obrigatória antes de aplicar
 
@@ -37,6 +39,13 @@ for file in ['observability/datadog/dashboard-operacao.json', 'observability/dat
     assert payload['layout_type'] == 'ordered'
     assert 'env' in {item['name'] for item in payload['template_variables']}
     text = json.dumps(payload)
+    if payload['title'] == 'Garage Flow — Operação':
+        assert 'kubernetes.cpu.limits' in text
+        assert 'kubernetes.memory.limits' in text
+        assert 'kubernetes_state.hpa.current_replicas' in text
+        assert 'kubernetes_state.hpa.desired_replicas' in text
+        assert 'kubernetes_state.hpa.min_replicas' in text
+        assert 'kubernetes_state.hpa.max_replicas' in text
     for forbidden in ['DD_API_KEY', 'DD_APP_KEY', 'authorization:', 'Bearer ', 'x-correlation-id:', 'correlationId']:
         assert forbidden not in text, forbidden
 print('dashboards locais aprovados')

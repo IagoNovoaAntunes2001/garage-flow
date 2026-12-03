@@ -59,6 +59,7 @@ def env_value(text, name):
 
 deployment = read_required("k8s/deployment.yaml")
 service = read_required("k8s/service.yaml")
+hpa = read_required("k8s/hpa.yaml")
 values = read_required("k8s/datadog/values.yaml")
 secret_example = read_required("k8s/datadog/secret.example.yaml")
 
@@ -72,6 +73,21 @@ for key, expected in {
 }.items():
     pattern = rf"^\s*{re.escape(key)}:\s*\"?{re.escape(expected)}\"?\s*$"
     check(re.search(pattern, deployment, re.MULTILINE), f"label unificada ausente ou incorreta: {key}")
+
+for object_name, manifest in {
+    "Deployment": deployment,
+    "HPA": hpa,
+}.items():
+    object_header = manifest.split("\nspec:", 1)[0]
+    check("  labels:" in object_header, f"{object_name} deve declarar labels no metadata do objeto")
+    for key, expected in {
+        "tags.datadoghq.com/env": "homologacao",
+        "tags.datadoghq.com/service": "garage-flow",
+        "tags.datadoghq.com/version": "dev",
+    }.items():
+        pattern = rf"^\s*{re.escape(key)}:\s*\"?{re.escape(expected)}\"?\s*$"
+        check(re.search(pattern, object_header, re.MULTILINE),
+              f"label unificada ausente ou incorreta no metadata do {object_name}: {key}")
 
 check(re.search(r"^\s*admission\.datadoghq\.com/enabled:\s*\"true\"", deployment, re.MULTILINE) is not None,
       "label admission.datadoghq.com/enabled=true ausente")

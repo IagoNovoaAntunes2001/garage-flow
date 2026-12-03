@@ -20,8 +20,12 @@ import org.springframework.test.web.servlet.MockHttpServletRequestDsl
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
+import org.junit.jupiter.api.extension.ExtendWith
+import org.springframework.boot.test.system.CapturedOutput
+import org.springframework.boot.test.system.OutputCaptureExtension
 
 @AutoConfigureMockMvc
+@ExtendWith(OutputCaptureExtension::class)
 @TestPropertySource(properties = [
     "garage-flow.security.bootstrap.enabled=true",
     "garage-flow.security.bootstrap.username=order-admin",
@@ -271,7 +275,7 @@ class ServiceOrderLifecycleIntegrationTest : PostgreSqlIntegrationTest() {
     }
 
     @Test
-    fun `notification is retried after delivery failure`() {
+    fun `notification is retried after delivery failure`(output: CapturedOutput) {
         val customerId = createCustomer(email = "customer@example.com")
         val vehicleId = createVehicle(customerId)
         val serviceId = createService()
@@ -281,6 +285,12 @@ class ServiceOrderLifecycleIntegrationTest : PostgreSqlIntegrationTest() {
         every { mail.send(any<SimpleMailMessage>()) } throws org.springframework.mail.MailSendException("unavailable") andThen Unit
         val worker = StatusNotificationWorker(jdbcTemplate, TransactionTemplate(transactionManager), mail, mockk<com.example.techchallenge.serviceorder.application.port.ServiceOrderTelemetry>(relaxed = true), "shop@example.com")
         worker.sendNext()
+        val failureLog = output.out.lineSequence().lastOrNull { it.contains("Status notification delivery failed") }
+        org.junit.jupiter.api.Assertions.assertNotNull(failureLog, "log de falha de entrega não encontrado")
+        val parsedFailureLog = tools.jackson.databind.ObjectMapper().readTree(failureLog)
+        org.junit.jupiter.api.Assertions.assertEquals("delivery_failed", parsedFailureLog.get("error_type")?.asString())
+        org.junit.jupiter.api.Assertions.assertEquals("MailSendException", parsedFailureLog.get("exceptionType")?.asString())
+        org.junit.jupiter.api.Assertions.assertTrue(parsedFailureLog.has("notificationId"), "log deve manter o id técnico da notificação")
         org.junit.jupiter.api.Assertions.assertEquals("PENDING", jdbcTemplate.queryForObject(
             "SELECT state FROM status_notifications WHERE service_order_id = ?", String::class.java, java.util.UUID.fromString(orderId),
         ))

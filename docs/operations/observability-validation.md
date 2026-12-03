@@ -311,3 +311,41 @@ Interpretação: overhead unitário estimado de **178 ns por chamada de telemetr
 - Métricas AWS no Datadog continuam lacuna até integração manual autorizada.
 - Correlação completa de traces, comportamento do Admission Controller, sampling real e correlação ponta a ponta serão validados somente em T029.
 - O canal de alerta permanece indecidido e nenhum destinatário foi gravado nos monitores versionados.
+
+---
+
+## Correção local dos achados estáticos da sessão 6 (2026-12-03)
+
+Escopo executado: fatia corretiva local recomendada antes de T029/T033/T038. **Nenhuma** ação em AWS, Kubernetes, GitHub ou Datadog real foi executada nesta correção; nenhum segredo foi escrito. T029 e as demais validações externas continuam exigindo execução controlada autorizada.
+
+### Correções aplicadas
+
+1. `k8s/deployment.yaml` agora possui `tags.datadoghq.com/env|service|version` tanto no metadata do Deployment quanto no template do pod, alinhando-se à configuração completa de Unified Service Tagging da Datadog.
+2. `k8s/hpa.yaml` agora possui as mesmas labels no metadata do HPA para que métricas `kubernetes_state.hpa.*` possam carregar `env/service/version`. O workflow CI e o procedimento manual em `infra/README.md` passaram a renderizar o placeholder `dev` do HPA para a tag real da imagem, assim como já ocorria no Deployment.
+3. `observability/datadog/dashboard-operacao.json` agora cobre CPU/memória versus request **e limit**, além de widget de HPA com réplicas atuais, desejadas, mínimas e máximas.
+4. A query do monitor de latência em `observability/datadog/monitors.json` foi corrigida para `percentile(last_15m):p95:...`, conforme a forma documentada para evaluation aggregation percentil em métricas de distribuição.
+5. `StatusNotificationWorker` passou a emitir log estruturado com `error_type=delivery_failed`, `exceptionType` e `notificationId` em falha de entrega. O runbook que consulta `@error_type:delivery_failed` agora corresponde a um campo real do log JSON; IDs técnicos continuam fora de métricas.
+6. O pré-requisito de ativar/verificar “percentile aggregations” no Metrics Catalog para `garage_flow.http_server_requests_seconds` e `garage_flow.service_order_status_duration_seconds` foi documentado em `specs/003-observabilidade-datadog/quickstart.md` e `docs/operations/datadog-dashboards.md`. Se a ativação for necessária em T029, ela deve ser tratada como alteração externa autorizada e registrada.
+
+### Validações locais executadas
+
+| Comando/verificação | Resultado |
+| --- | --- |
+| `scripts/validate-k8s-observability.sh` | **aprovado — 65 verificações** |
+| parse JSON dos dois dashboards e de `monitors.json` | aprovado |
+| parse YAML de deployment/service/hpa/values/secret exemplo/workflow CI | aprovado |
+| validação estrutural local dos dashboards | aprovada — widgets de CPU/memória incluem limits e widget HPA inclui current/desired/min/max |
+| validação estrutural da query de latência | aprovada — inicia com `percentile(last_15m):p95:` |
+| `./gradlew --no-daemon compileKotlin compileTestKotlin -Pkotlin.compiler.execution.strategy=in-process` | **BUILD SUCCESSFUL** |
+| `./gradlew --no-daemon test --tests 'com.example.techchallenge.serviceorder.api.ServiceOrderLifecycleIntegrationTest' -Pkotlin.compiler.execution.strategy=in-process` | **BUILD SUCCESSFUL**, incluindo regressão do campo JSON `error_type` |
+| `./gradlew --no-daemon clean test -Pkotlin.compiler.execution.strategy=in-process` | **BUILD SUCCESSFUL** — 131 testes, 0 falhas, 0 erros, 2 skipped |
+| `./gradlew --no-daemon build koverVerify -Pkotlin.compiler.execution.strategy=in-process` | **BUILD SUCCESSFUL**, gate de cobertura executado sem violação |
+| `git diff --check` | sem problemas de whitespace |
+| scan das linhas adicionadas no diff | 0 hex longos suspeitos, chaves, tokens ou segredos detectados |
+
+### Limitações desta correção
+
+- Os dashboards/monitores continuam não aplicados; consultas e nomes ainda precisam ser confirmados na conta autorizada em T029/T033/T038.
+- A validação de schema por ferramenta interativa de widgets não foi usada nesta fatia; a validação foi estrutural/local. A aplicação em T033 deve validar eventuais erros de schema retornados pela API antes de considerar o painel aplicado.
+- As tags do HPA/Deployment foram validadas estaticamente. A extração efetiva dessas labels pelo Datadog Agent/Kubernetes State Core depende da validação em cluster autorizado.
+- Não houve rollout, instalação de Agent, ativação de percentile aggregations, criação/alteração de dashboards/monitores ou consulta mutadora externa.

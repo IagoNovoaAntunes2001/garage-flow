@@ -74,7 +74,11 @@ class StatusNotificationWorker(
                 WHERE id = ? AND lease_id = ?""", exception.javaClass.simpleName.take(120), notification.id, notification.leaseId)
             telemetry.notificationFailed(ErrorCategory.DELIVERY_FAILED)
             telemetry.integrationError(Integration.EMAIL, ErrorCategory.DELIVERY_FAILED)
-            logger.warn("Status notification delivery failed notificationId={} errorType={}", notification.id, exception.javaClass.simpleName)
+            logger.atWarn()
+                .addKeyValue("notificationId", notification.id.toString())
+                .addKeyValue("error_type", ErrorCategory.DELIVERY_FAILED.tag)
+                .addKeyValue("exceptionType", exception.javaClass.simpleName)
+                .log("Status notification delivery failed")
         }
     }
 
