@@ -6,6 +6,7 @@ import com.example.techchallenge.inventory.domain.model.InventoryItemType
 import com.example.techchallenge.inventory.domain.repository.InventoryRepository
 import com.example.techchallenge.serviceorder.application.port.CustomerAccessTokenPort
 import com.example.techchallenge.serviceorder.application.port.ServiceOrderRepository
+import com.example.techchallenge.serviceorder.application.port.ServiceOrderTelemetry
 import com.example.techchallenge.serviceorder.domain.model.CustomerSnapshot
 import com.example.techchallenge.serviceorder.domain.model.ItemSourceType
 import com.example.techchallenge.serviceorder.domain.model.ServiceOrder
@@ -37,6 +38,7 @@ class CreateServiceOrder(
     private val orders: ServiceOrderRepository,
     private val tokens: CustomerAccessTokenPort,
     private val clock: ClockProvider,
+    private val telemetry: ServiceOrderTelemetry,
 ) {
     @Transactional
     fun execute(customerDocument: String, vehicleId: VehicleId, requestedItems: List<RepairItemCommand>): CreatedServiceOrder {
@@ -57,7 +59,9 @@ class CreateServiceOrder(
             now.plus(Duration.ofDays(30)),
             now,
         )
-        return CreatedServiceOrder(orders.save(order), issued.rawToken)
+        val saved = orders.save(order)
+        telemetry.orderCreated()
+        return CreatedServiceOrder(saved, issued.rawToken)
     }
 
     fun resolveItems(commands: List<RepairItemCommand>, additionalRepair: Boolean): List<ServiceOrderItem> =

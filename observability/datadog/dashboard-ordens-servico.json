@@ -1,0 +1,373 @@
+{
+  "title": "Garage Flow — Ordens de serviço",
+  "description": "Dashboard operacional do ciclo de ordens de serviço. Usa somente dimensões controladas de baixa cardinalidade; não contém IDs de OS, documentos, correlation IDs nem dados pessoais.",
+  "layout_type": "ordered",
+  "reflow_type": "auto",
+  "default_timeframe": {
+    "type": "live",
+    "unit": "day",
+    "value": 1
+  },
+  "is_read_only": false,
+  "notify_list": [],
+  "tags": [
+    "project:garage-flow",
+    "service:garage-flow",
+    "env:homologacao",
+    "managed-by:repository"
+  ],
+  "template_variables": [
+    {
+      "name": "env",
+      "prefix": "env",
+      "default": "homologacao",
+      "available_values": [
+        "local",
+        "ci",
+        "homologacao",
+        "producao"
+      ]
+    },
+    {
+      "name": "service",
+      "prefix": "service",
+      "default": "garage-flow"
+    },
+    {
+      "name": "version",
+      "prefix": "version",
+      "default": "*"
+    }
+  ],
+  "widgets": [
+    {
+      "definition": {
+        "type": "note",
+        "content": "## Escopo\n\nPainel de negócio do ciclo de OS. Selecione `env`, `service` e `version` no topo. As métricas são contadores/timers agregados emitidos após persistência; elas não substituem consultas administrativas nem relatórios de domínio. Durações usam buckets de 30s a 48h configurados na aplicação, portanto percentis são aproximações operacionais.",
+        "background_color": "yellow",
+        "font_size": "14",
+        "text_align": "left",
+        "vertical_align": "top",
+        "show_tick": false,
+        "tick_edge": "left",
+        "tick_pos": "50%"
+      }
+    },
+    {
+      "definition": {
+        "type": "note",
+        "content": "## Volume e fluxo do ciclo",
+        "background_color": "blue",
+        "font_size": "14",
+        "text_align": "left",
+        "vertical_align": "top",
+        "show_tick": false,
+        "tick_edge": "left",
+        "tick_pos": "50%"
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "OS criadas por dia",
+        "title_size": "16",
+        "title_align": "left",
+        "show_legend": true,
+        "legend_layout": "auto",
+        "legend_columns": [
+          "avg",
+          "min",
+          "max",
+          "value"
+        ],
+        "live_span": "1w",
+        "requests": [
+          {
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "query1",
+                "query": "sum:garage_flow.service_orders.count{service:$service,env:$env,version:$version}.as_count().rollup(sum, 86400)"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "query1",
+                "alias": "OS/dia"
+              }
+            ],
+            "display_type": "bars",
+            "style": {
+              "palette": "dog_classic",
+              "line_type": "solid",
+              "line_width": "normal"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "Transições por par de status",
+        "title_size": "16",
+        "title_align": "left",
+        "show_legend": true,
+        "legend_layout": "auto",
+        "legend_columns": [
+          "avg",
+          "min",
+          "max",
+          "value"
+        ],
+        "live_span": "4h",
+        "requests": [
+          {
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "query1",
+                "query": "sum:garage_flow.service_order_status_transitions.count{service:$service,env:$env,version:$version} by {from_status,to_status}.as_count()"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "query1",
+                "alias": "transições"
+              }
+            ],
+            "display_type": "bars",
+            "style": {
+              "palette": "dog_classic",
+              "line_type": "solid",
+              "line_width": "normal"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "note",
+        "content": "## Tempo por situação",
+        "background_color": "blue",
+        "font_size": "14",
+        "text_align": "left",
+        "vertical_align": "top",
+        "show_tick": false,
+        "tick_edge": "left",
+        "tick_pos": "50%"
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "Duração média/p95 por status (s)",
+        "title_size": "16",
+        "title_align": "left",
+        "show_legend": true,
+        "legend_layout": "auto",
+        "legend_columns": [
+          "avg",
+          "min",
+          "max",
+          "value"
+        ],
+        "live_span": "4h",
+        "requests": [
+          {
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "avg",
+                "query": "avg:garage_flow.service_order_status_duration_seconds{service:$service,env:$env,version:$version,status IN (IN_DIAGNOSIS,IN_EXECUTION,FINISHED)} by {status}"
+              },
+              {
+                "data_source": "metrics",
+                "name": "p95",
+                "query": "p95:garage_flow.service_order_status_duration_seconds{service:$service,env:$env,version:$version,status IN (IN_DIAGNOSIS,IN_EXECUTION,FINISHED)} by {status}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "avg",
+                "alias": "média"
+              },
+              {
+                "formula": "p95",
+                "alias": "p95"
+              }
+            ],
+            "display_type": "line",
+            "style": {
+              "palette": "dog_classic",
+              "line_type": "solid",
+              "line_width": "normal"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "note",
+        "content": "## Integrações, decisões e notificações",
+        "background_color": "blue",
+        "font_size": "14",
+        "text_align": "left",
+        "vertical_align": "top",
+        "show_tick": false,
+        "tick_edge": "left",
+        "tick_pos": "50%"
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "Decisões externas por resultado",
+        "title_size": "16",
+        "title_align": "left",
+        "show_legend": true,
+        "legend_layout": "auto",
+        "legend_columns": [
+          "avg",
+          "min",
+          "max",
+          "value"
+        ],
+        "live_span": "4h",
+        "requests": [
+          {
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "query1",
+                "query": "sum:garage_flow.service_order_external_decisions.count{service:$service,env:$env,version:$version} by {decision,result}.as_count()"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "query1",
+                "alias": "decisões"
+              }
+            ],
+            "display_type": "bars",
+            "style": {
+              "palette": "dog_classic",
+              "line_type": "solid",
+              "line_width": "normal"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "Notificações enviadas e falhas",
+        "title_size": "16",
+        "title_align": "left",
+        "show_legend": true,
+        "legend_layout": "auto",
+        "legend_columns": [
+          "avg",
+          "min",
+          "max",
+          "value"
+        ],
+        "live_span": "4h",
+        "requests": [
+          {
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "sent",
+                "query": "sum:garage_flow.status_notifications_sent.count{service:$service,env:$env,version:$version}.as_count()"
+              },
+              {
+                "data_source": "metrics",
+                "name": "failed",
+                "query": "sum:garage_flow.status_notifications_failed.count{service:$service,env:$env,version:$version} by {error_type}.as_count()"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "sent",
+                "alias": "enviadas"
+              },
+              {
+                "formula": "failed",
+                "alias": "falhas por categoria"
+              }
+            ],
+            "display_type": "bars",
+            "style": {
+              "palette": "dog_classic",
+              "line_type": "solid",
+              "line_width": "normal"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "Erros de integração por categoria",
+        "title_size": "16",
+        "title_align": "left",
+        "show_legend": true,
+        "legend_layout": "auto",
+        "legend_columns": [
+          "avg",
+          "min",
+          "max",
+          "value"
+        ],
+        "live_span": "4h",
+        "requests": [
+          {
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "query1",
+                "query": "sum:garage_flow.integration_errors.count{service:$service,env:$env,version:$version} by {integration,error_type}.as_count()"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "query1",
+                "alias": "erros"
+              }
+            ],
+            "display_type": "bars",
+            "style": {
+              "palette": "dog_classic",
+              "line_type": "solid",
+              "line_width": "normal"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "note",
+        "content": "## Interpretação\n\n- `duplicate` em decisões externas pode indicar retry legítimo idempotente, não necessariamente incidente.\n- `recipient_missing` indica cliente sem e-mail no fluxo atual de notificações e exige correção de dados/processo.\n- `delivery_failed` e `lease_expired` são tratados no runbook `docs/operations/runbook-os-processing-failures.md`.\n- IDs de OS e correlação ficam apenas em logs/traces para investigação, nunca em dimensões destes painéis.",
+        "background_color": "white",
+        "font_size": "14",
+        "text_align": "left",
+        "vertical_align": "top",
+        "show_tick": false,
+        "tick_edge": "left",
+        "tick_pos": "50%"
+      }
+    }
+  ]
+}

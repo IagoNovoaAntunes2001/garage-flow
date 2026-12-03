@@ -186,6 +186,10 @@ jobs:
           test -n "$database_host"
           kubectl apply -f k8s/configmap.yaml -f k8s/runtime-config.yaml -f k8s/service.yaml -f k8s/hpa.yaml
           kubectl create configmap garage-flow-runtime --from-literal="DATABASE_URL=jdbc:postgresql://$database_host:5432/garageflow" --dry-run=client -o yaml | kubectl apply -f -
-          kubectl set image --local -f k8s/deployment.yaml backend="$ECR_REPOSITORY:$IMAGE_TAG" -o yaml | kubectl apply -f -
+          sed \
+            -e "s/tags.datadoghq.com\/version: \"dev\"/tags.datadoghq.com\/version: \"$IMAGE_TAG\"/" \
+            -e "/name: APP_VERSION/{n;s/value: \"dev\"/value: \"$IMAGE_TAG\"/;}" \
+            k8s/deployment.yaml > "$RUNNER_TEMP/garage-flow-deployment.yaml"
+          kubectl set image --local -f "$RUNNER_TEMP/garage-flow-deployment.yaml" backend="$ECR_REPOSITORY:$IMAGE_TAG" -o yaml | kubectl apply -f -
           kubectl rollout status deployment/garage-flow --timeout=5m
           kubectl delete secret garage-flow-secrets --ignore-not-found

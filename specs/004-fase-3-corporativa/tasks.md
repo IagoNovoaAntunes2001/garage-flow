@@ -1,0 +1,148 @@
+# Tarefas: Fase 3 corporativa do Garage Flow
+
+**Entrada**: documentos em `specs/004-fase-3-corporativa/`
+**Pré-requisitos**: [plan.md](plan.md), [spec.md](spec.md), [gap-analysis.md](gap-analysis.md), [repo-inventory.md](repo-inventory.md)
+**Importante**: estas tarefas incluem ações externas sensíveis. Criar repositórios, alterar proteções, aplicar Terraform, migrar state, instalar agente Kubernetes ou publicar vídeo exige autorização explícita no momento da execução.
+
+## Convenção de caminhos
+
+- `garage-flow:` = repositório atual/aplicação.
+- `garage-flow-auth-lambda:` = repositório futuro da function.
+- `garage-flow-infra-kubernetes:` = repositório futuro de plataforma/Kubernetes.
+- `garage-flow-infra-database:` = repositório futuro de banco.
+- `[P]` indica tarefas que podem avançar em paralelo quando dependências estiverem prontas.
+
+## Fase 1 — Setup, decisões e proteção contra perda
+
+- [x] T001 DECIDIDO 2026-12-03: nomes seguem o padrão proposto (`garage-flow-auth-lambda`, `garage-flow-infra-kubernetes`, `garage-flow-infra-database`, `garage-flow` como app); visibilidade pública seguindo o repo atual; `develop`=homologação, `main`=produção; `garage-flow` continua como repo da aplicação; conteúdo dividido por escopo, sem duplicar entre repos.
+- [x] T002 DECIDIDO 2026-12-03: notificações serão implementadas como serverless de fato (fila/eventos + function + serviço de email gerenciado), no repositório de functions — ver T075–T081.
+- [x] T003 Registrar baseline do monorepo em `docs/operations/phase-3-baseline.md`: commit, branches, workflows, environments, recursos Terraform conhecidos, custos e evidências da fase 2.
+- [ ] T004 Executar backup externo e versionado do Terraform state atual e registrar localização segura em `infra/README.md` sem copiar segredos para o repositório.
+- [x] T005 [P] Auditar arquivos que serão copiados para novos repos quanto a segredos, dados reais, chaves e variáveis locais, registrando resultado em `docs/operations/repo-split-secret-audit.md`.
+- [x] T006 [P] Criar templates/locais formais para RFCs e ADRs em `garage-flow:docs/architecture/rfc/` e `garage-flow:docs/architecture/adr/`.
+- [x] T007 Produzir contrato-alvo entre repositórios em `garage-flow:docs/architecture/phase-3-repo-contracts.md`, cobrindo outputs Terraform, secrets, claims JWT, endpoints e ordem de deploy.
+- [x] T008 Criar threat model/privacy review do fluxo CPF em `garage-flow:docs/security/cpf-auth-threat-model.md`, incluindo minimização de CPF em JWT, logs, métricas e banco.
+
+## Fase 2 — Fundação de repositórios e governança
+
+- [x] T009 Após autorização, criar os repositórios `garage-flow-auth-lambda`, `garage-flow-infra-kubernetes` e `garage-flow-infra-database` com branches `main` e `develop`.
+- [ ] T010 Configurar proteção de `main` e `develop` nos quatro repositórios: PR obrigatório, checks exigidos, sem push direto, sem force push e enforce admins.
+- [ ] T011 Adicionar/convidar e confirmar `soat-architecture` em todos os quatro repositórios, registrando evidência em `garage-flow:docs/operations/repository-access.md`.
+- [ ] T012 [P] Criar skeletons de CI/CD nos três novos repositórios com validações locais e plan não destrutivo antes de qualquer apply.
+- [ ] T013 Definir convenção única de tags/nomes de ambiente em todos os repositórios, incluindo `project=garage-flow`, `env=homologacao|producao`, owner e cost center quando aplicável.
+
+## Fase 3 — História 1: autenticação de cliente por CPF (P1)
+
+**Teste independente**: CPF válido/ativo recebe JWT; CPF inválido, inexistente ou inativo não recebe; rotas sensíveis rejeitam token inválido e impedem acesso a dados de outro cliente.
+
+- [ ] T014 [US1] Especificar contrato público do endpoint de autenticação CPF em `garage-flow-auth-lambda:docs/openapi-auth.yaml`, incluindo erros, rate limit esperado e formato do token.
+- [ ] T015 [P] [US1] Criar testes unitários de validação de CPF em `garage-flow-auth-lambda:tests/test_cpf_validation.py`, cobrindo formato, dígitos, máscara, nulos e entradas maliciosas.
+- [ ] T016 [US1] Implementar validação de CPF na function em `garage-flow-auth-lambda:src/` até os testes passarem, sem chamar banco para entrada inválida.
+- [ ] T017 [P] [US1] Criar testes de cliente inexistente/inativo/ativo em `garage-flow-auth-lambda:tests/test_customer_lookup.py` com fake/repositório controlado.
+- [ ] T018 [US1] Implementar acesso mínimo ao banco/secrets na Lambda, preferindo credencial read-only/escopo restrito e sem registrar CPF completo em logs.
+- [ ] T019 [P] [US1] Criar testes de emissão/validação JWT em `garage-flow-auth-lambda:tests/test_jwt_issue.py` para assinatura, expiração, issuer, audience, role e subject.
+- [ ] T020 [US1] Implementar emissão JWT de cliente sem incluir CPF completo quando identificador técnico for suficiente.
+- [ ] T021 [US1] Criar empacotamento, configuração e Terraform da Lambda em `garage-flow-auth-lambda:infra/`, incluindo timeout, memória, VPC/rede quando necessário, secrets e logs com retenção controlada.
+- [ ] T022 [US1] Integrar endpoint público de autenticação CPF no API Gateway em `garage-flow-infra-kubernetes:terraform/gateway*` com rota explícita e sem exigir JWT prévio.
+- [ ] T023 [US1] Adaptar authorizer/API Gateway e/ou validação da aplicação para aceitar JWT CUSTOMER e rejeitar roles indevidas em rotas sensíveis.
+- [ ] T024 [US1] Implementar autorização por dono na aplicação em `garage-flow:src/main/kotlin/br/com/fiap/postech/garageflow/security/` e módulos de customer/service-order, garantindo que o subject do token só acesse os próprios dados.
+- [ ] T025 [US1] Definir compatibilidade/migração dos tokens de tracking/aprovação atuais em `garage-flow:docs/security/customer-token-migration.md`, sem quebrar links já emitidos indevidamente.
+- [ ] T026 [US1] Criar testes de integração da aplicação para acesso autenticado por cliente, acesso cruzado negado, token expirado e regressão de ADMIN em `garage-flow:src/test/`.
+- [ ] T027 [US1] Validar fluxo completo em homologação: autenticar por CPF, abrir OS, consultar acompanhamento protegido e confirmar logs sem CPF completo.
+- [ ] T028 [US1] Atualizar threat model e documentação final de autenticação com decisões de claims, expiração, revogação/limitações e proteção contra enumeração.
+
+## Fase 4 — História 2: quatro repositórios com CI/CD e deploy por ambiente (P1)
+
+**Teste independente**: PR não aplica mudanças destrutivas; merge em `develop` publica homologação; merge em `main` publica produção; branches protegidas bloqueiam push direto.
+
+- [ ] T029 [US2] Inventariar endereços Terraform reais do state monolítico em `garage-flow-infra-database:docs/state-inventory.md` e `garage-flow-infra-kubernetes:docs/state-inventory.md` antes de mover qualquer recurso.
+- [ ] T030 [US2] Criar estrutura inicial de `garage-flow-infra-database` com backend/variables/providers, README temporário e pipeline `fmt/validate/plan` sem apply.
+- [ ] T031 [US2] Extrair configuração de RDS/secrets/guardrails do monorepo para `garage-flow-infra-database:terraform/`, mantendo valores equivalentes e documentando dependências de VPC.
+- [ ] T032 [US2] Migrar/importar endereços de banco do state antigo para o state do repo de banco usando backup prévio; validar que `terraform plan` não propõe destroy/recreate inesperado.
+- [ ] T033 [US2] Configurar pipeline CI/CD de banco com plan em PR, apply automático em homologação na `develop` e produção na `main`, usando environments/approvals adequados.
+- [ ] T034 [US2] Criar estrutura inicial de `garage-flow-infra-kubernetes` com backend/variables/providers, README temporário e pipeline `fmt/validate/plan` sem apply.
+- [ ] T035 [US2] Extrair VPC/EKS/ECR/API Gateway/NLB/Karpenter/runners relevantes do monorepo para `garage-flow-infra-kubernetes:terraform/`, preservando outputs exigidos pelos outros repos.
+- [ ] T036 [US2] Migrar/importar endereços de plataforma para o state do repo Kubernetes usando backup prévio; validar que `terraform plan` não propõe destroy/recreate inesperado.
+- [ ] T037 [US2] Configurar pipeline CI/CD da infraestrutura Kubernetes com plan em PR, deploy automático de homologação na `develop` e produção na `main`.
+- [ ] T038 [US2] Reorganizar `garage-flow` removendo configuração Terraform extraída somente após validação dos states novos, mantendo notas de migração e links para os repos de infraestrutura.
+- [ ] T039 [US2] Ajustar pipeline da aplicação em `garage-flow:.github/workflows/ci.yml` para build/test/scan em PR e deploy automático de homologação na `develop` e produção na `main`.
+- [ ] T040 [P] [US2] Criar/ajustar branch-policy workflows nos quatro repositórios para reforçar origem/destino de PRs e convenção de branches.
+- [ ] T041 [US2] Configurar variáveis/secrets/environments GitHub dos quatro repositórios sem gravar valores sensíveis no código, documentando somente nomes e responsáveis.
+- [ ] T042 [US2] Documentar rollback e recuperação de desastre por repositório em `docs/operations/rollback.md` ou equivalente local.
+- [ ] T043 [US2] Validar end-to-end que commits diretos nas branches protegidas são bloqueados e que PRs acionam checks obrigatórios nos quatro repositórios.
+- [ ] T044 [US2] Validar deploy automático de homologação e produção com mudança pequena e reversível em cada repositório.
+
+## Fase 5 — História 3: infraestrutura cloud obrigatória reproduzível (P1)
+
+**Teste independente**: Terraform separado provisiona/controla API Gateway, function, RDS e Kubernetes sem recriação indevida e com evidência de escalabilidade.
+
+- [ ] T045 [US3] Validar desenho de rede da Lambda de autenticação com RDS privado, security groups mínimos, secrets e ausência de exposição pública do banco.
+- [ ] T046 [US3] Fechar rotas do API Gateway por ambiente em `garage-flow-infra-kubernetes`, documentando quais endpoints são públicos, protegidos ou internos.
+- [ ] T047 [US3] Validar escalabilidade da aplicação com HPA e, se autorizado/necessário, Karpenter, atualizando evidências em `garage-flow:docs/architecture/hpa-load-validation.md`.
+- [ ] T048 [US3] Decidir e implementar isolamento homolog/prod compartilhado ou separado, registrando custo, riscos e justificativa em RFC/ADR.
+- [ ] T049 [US3] Revisar backup/retenção/restauração do RDS e registrar procedimento de restore testado ou justificativa acadêmica em `garage-flow-infra-database:docs/backup-restore.md`.
+- [ ] T050 [US3] Revisar single points of failure conhecidos — NAT único, RDS Single-AZ e nós mínimos — e documentar aceite ou melhoria com custo.
+- [ ] T051 [US3] Executar validação final de `terraform plan` dos dois repositórios de infraestrutura mostrando ausência de destroy/recreate inesperado após a separação.
+- [ ] T052 [US3] Validar que a aplicação em Kubernetes conecta banco, secrets e gateway nos ambientes usando somente configuração gerenciada por pipelines.
+
+## Fase 6 — História 4: observabilidade corporativa (P1)
+
+**Teste independente**: requisitos e evidências de `specs/003-observabilidade-datadog/` concluídos sem duplicar especificação aqui.
+
+- [x] T053 [US4] Concluir a fundação local e US1 da spec 003 (`T003`–`T019` de `specs/003-observabilidade-datadog/tasks.md`) com testes locais e sem custo externo.
+- [ ] T054 [US4] Após autorização, concluir instalação/configuração Kubernetes/AWS da spec 003 (`T020`–`T029`) no ambiente correto.
+- [ ] T055 [US4] Concluir dashboards da spec 003 (`T030`–`T034`) e exportar/codificar artefatos em `garage-flow:observability/datadog/`.
+- [ ] T056 [US4] Concluir alertas/runbooks da spec 003 (`T035`–`T040`) e validar pelo menos um alerta controlado.
+- [ ] T057 [US4] Concluir evidências/reprodutibilidade da spec 003 (`T041`–`T047`), incluindo demonstração de logs, traces e dashboards.
+- [ ] T058 [US4] Executar validação cruzada da spec 003 (`T048`–`T051`) e registrar custos/cardinalidade/procedimento de desativação.
+
+## Fase 7 — História 5: documentação, evidências e entrega (P2)
+
+**Teste independente**: avaliador externo encontra arquitetura, decisões, modelo relacional, execução/deploy e evidências em cada repo e no PDF final.
+
+- [ ] T059 [P] [US5] Criar diagrama de componentes da fase 3 em `garage-flow:docs/architecture/phase-3-components.md`, cobrindo nuvem, API Gateway, Lambda, aplicação, RDS, Kubernetes e Datadog.
+- [ ] T060 [P] [US5] Criar diagrama de sequência de autenticação CPF e abertura de OS em `garage-flow:docs/architecture/phase-3-sequences.md`.
+- [ ] T061 [P] [US5] Criar RFCs relevantes em `garage-flow:docs/architecture/rfc/`: nuvem, autenticação CPF/JWT, separação de repositórios, estratégia de ambientes e observabilidade/custos.
+- [ ] T062 [P] [US5] Criar ADRs permanentes em `garage-flow:docs/architecture/adr/`: monólito modular, comunicação, HPA/Karpenter, autenticação customer/admin, migração monorepo→multi-repo e Datadog.
+- [ ] T063 [US5] Criar justificativa formal do banco, modelo relacional, relacionamentos, ajustes da fase 3 e diagrama ER em `garage-flow:docs/database/relational-model.md` e `garage-flow:docs/database/er-diagram.md`.
+- [ ] T064 [P] [US5] Atualizar README completo da aplicação em `garage-flow:README.md` com propósito, tecnologias, execução local, deploy, diagrama e links Swagger/Postman.
+- [ ] T065 [P] [US5] Criar README final em `garage-flow-auth-lambda:README.md` com propósito, tecnologias, testes, empacotamento, deploy, diagrama e contrato do endpoint.
+- [ ] T066 [P] [US5] Criar README final em `garage-flow-infra-kubernetes:README.md` com arquitetura, dependências, ordem de apply, outputs, pipelines e custos.
+- [ ] T067 [P] [US5] Criar README final em `garage-flow-infra-database:README.md` com arquitetura, backup/restore, dependências, pipelines e guardrails.
+- [ ] T068 [US5] Atualizar OpenAPI/Postman/Insomnia da fase 3 em `garage-flow:docs/api/`, incluindo autenticação CPF e rotas protegidas.
+- [ ] T069 [US5] Criar roteiro do vídeo de até 15 minutos em `garage-flow:docs/submission/phase-3-video-script.md`, cobrindo exatamente autenticação, pipeline, deploy, APIs protegidas, dashboard, logs e traces.
+- [ ] T070 [US5] Gravar, revisar e publicar vídeo no YouTube/Vimeo como público ou não listado; registrar link e evidências em `garage-flow:docs/submission/`.
+- [ ] T071 [US5] Revisar os quatro repositórios contra checklist do enunciado: código, CI/CD, README, Dockerfile quando aplicável, deploy ativo, Swagger/Postman e diagramas.
+- [ ] T072 [US5] Confirmar novamente presença de `soat-architecture` nos quatro repositórios e registrar evidência final.
+- [ ] T073 [US5] Criar PDF único para o portal em `garage-flow:docs/submission/phase-3-submission.pdf` ou exportação equivalente, contendo links dos quatro repos, vídeo, documentação e confirmação de acesso.
+- [ ] T074 [US5] Executar retrospectiva/checagem final de custos AWS+Datadog e documentar o que permanece ativo, o que pode ser desligado e como reaprovisionar.
+
+## Fase 4B — Notificações serverless (decisão confirmada em 2026-12-03)
+
+**Teste independente**: mudança de status de OS em homologação gera evento consumido pela function e email enviado via serviço gerenciado, sem depender de SMTP embutido na aplicação; falha no envio não perde o evento.
+
+- [ ] T075 [US1] Desenhar fluxo de notificações serverless em `garage-flow:docs/architecture/rfc/` e `garage-flow-auth-lambda:docs/notifications-design.md`: outbox da aplicação → publicação em fila/barramento (ex.: SNS/SQS ou EventBridge) → function consumidora → envio via serviço de email gerenciado (ex.: SES), com DLQ e retries.
+- [ ] T076 [US1] Provisionar fila/barramento, DLQ, permissões mínimas e serviço de email no Terraform do repositório de functions ou de plataforma, conforme contratos de T007.
+- [ ] T077 [P] [US1] Criar testes da function de notificações em `garage-flow-auth-lambda:tests/` cobrindo payload válido, payload malformado, template de email, idempotência e falha com reprocessamento.
+- [ ] T078 [US1] Implementar function de notificações em `garage-flow-auth-lambda:src/` até os testes passarem, sem dados pessoais desnecessários em logs.
+- [ ] T079 [US1] Adaptar a aplicação em `garage-flow:src/main/kotlin/` para publicar eventos de mudança de status na fila/barramento, mantendo o outbox como fonte de confiabilidade durante a transição; remover/aposentar envio SMTP direto somente após validação.
+- [ ] T080 [US1] Validar end-to-end em homologação: mudança de status → evento → function → email recebido em caixa de teste, incluindo cenário de falha/DLQ.
+- [ ] T081 [US1] Documentar rollback, compatibilidade com `status_notifications` existentes e operação/custos em `garage-flow-auth-lambda:README.md` e `garage-flow:docs/operations/notifications.md`.
+
+## Dependências críticas
+
+- T009–T013 dependem de aprovação explícita e decisões T001–T002.
+- T021–T023 dependem de contratos T007 e infraestrutura mínima disponível.
+- T029–T037 devem ser executados com extrema cautela; nenhum apply destrutivo é permitido sem plano revisado.
+- T038 só pode ocorrer depois de T032 e T036 validados.
+- T053–T058 dependem da spec 003 e de autorizações externas.
+- T069–T073 dependem de fluxo funcional em pelo menos homologação.
+- T075–T081 (notificações serverless) dependem dos contratos de T007 e da infraestrutura base migrada; devem ser demonstrados no vídeo se o prazo permitir.
+
+## Estratégia de implementação recomendada
+
+1. Fechar decisões T001–T008 antes de criar repositórios.
+2. Migrar Terraform com validação de state antes de implementar novas integrações profundas — sem duplicar recursos entre states nem conteúdo entre repositórios.
+3. Implementar Lambda e autenticação de forma independente, com testes locais/fakes primeiro.
+4. Completar observabilidade local antes de instalar agentes reais.
+5. Só gravar vídeo/PDF depois que os fluxos exigidos estiverem funcionando e reproduzíveis.

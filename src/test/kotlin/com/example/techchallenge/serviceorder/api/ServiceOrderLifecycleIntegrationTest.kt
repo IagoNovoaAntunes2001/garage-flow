@@ -279,7 +279,7 @@ class ServiceOrderLifecycleIntegrationTest : PostgreSqlIntegrationTest() {
         val (orderId, _) = createServiceOrder(serviceId, partId, vehicleId)
         val mail = mockk<JavaMailSender>()
         every { mail.send(any<SimpleMailMessage>()) } throws org.springframework.mail.MailSendException("unavailable") andThen Unit
-        val worker = StatusNotificationWorker(jdbcTemplate, TransactionTemplate(transactionManager), mail, "shop@example.com")
+        val worker = StatusNotificationWorker(jdbcTemplate, TransactionTemplate(transactionManager), mail, mockk<com.example.techchallenge.serviceorder.application.port.ServiceOrderTelemetry>(relaxed = true), "shop@example.com")
         worker.sendNext()
         org.junit.jupiter.api.Assertions.assertEquals("PENDING", jdbcTemplate.queryForObject(
             "SELECT state FROM status_notifications WHERE service_order_id = ?", String::class.java, java.util.UUID.fromString(orderId),
@@ -300,7 +300,7 @@ class ServiceOrderLifecycleIntegrationTest : PostgreSqlIntegrationTest() {
         val partId = createInventoryItem()
         createServiceOrder(serviceId, partId, vehicleId)
         val mail = mockk<JavaMailSender>(relaxed = true)
-        val worker = StatusNotificationWorker(jdbcTemplate, TransactionTemplate(transactionManager), mail, "shop@example.com")
+        val worker = StatusNotificationWorker(jdbcTemplate, TransactionTemplate(transactionManager), mail, mockk<com.example.techchallenge.serviceorder.application.port.ServiceOrderTelemetry>(relaxed = true), "shop@example.com")
         val executor = java.util.concurrent.Executors.newFixedThreadPool(2)
         val start = java.util.concurrent.CountDownLatch(1)
         try {
@@ -323,7 +323,7 @@ class ServiceOrderLifecycleIntegrationTest : PostgreSqlIntegrationTest() {
         createServiceOrder(serviceId, partId, vehicleId)
         jdbcTemplate.update("UPDATE status_notifications SET state = 'PROCESSING', attempts = 5, lease_until = now() - interval '1 minute'")
         val mail = mockk<JavaMailSender>(relaxed = true)
-        val worker = StatusNotificationWorker(jdbcTemplate, TransactionTemplate(transactionManager), mail, "shop@example.com")
+        val worker = StatusNotificationWorker(jdbcTemplate, TransactionTemplate(transactionManager), mail, mockk<com.example.techchallenge.serviceorder.application.port.ServiceOrderTelemetry>(relaxed = true), "shop@example.com")
         worker.sendNext()
         verify(exactly = 0) { mail.send(any<SimpleMailMessage>()) }
         org.junit.jupiter.api.Assertions.assertEquals("FAILED", jdbcTemplate.queryForObject("SELECT state FROM status_notifications", String::class.java))

@@ -1,8 +1,10 @@
 package com.example.techchallenge.serviceorder.infrastructure.persistence
 
+import com.example.techchallenge.serviceorder.application.port.ErrorCategory
 import com.example.techchallenge.serviceorder.application.port.ExecutionHistoryEvent
 import com.example.techchallenge.serviceorder.application.port.OrderExecutionHistory
 import com.example.techchallenge.serviceorder.application.port.ServiceOrderRepository
+import com.example.techchallenge.serviceorder.application.port.ServiceOrderTelemetry
 import com.example.techchallenge.serviceorder.domain.model.ActorType
 import com.example.techchallenge.serviceorder.domain.model.Approval
 import com.example.techchallenge.serviceorder.domain.model.ApprovalChannel
@@ -202,6 +204,7 @@ class ServiceOrderPersistenceAdapter(
     private val approvals: SpringDataApprovalRepository,
     private val history: SpringDataStatusHistoryRepository,
     private val jdbc: JdbcTemplate,
+    private val telemetry: ServiceOrderTelemetry,
 ) : ServiceOrderRepository {
     override fun save(order: ServiceOrder): ServiceOrder {
         val knownHistory = history.findAllByServiceOrderIdOrderByOccurredAtAsc(order.id.value).map { it.id }.toSet()
@@ -213,14 +216,18 @@ class ServiceOrderPersistenceAdapter(
         approvals.saveAll(order.approvals.map { it.toEntity() })
         history.saveAllAndFlush(order.statusHistory.map { it.toEntity(order.id.value) })
         newHistory.forEach { entry ->
-            jdbc.update(
+            val insertedNotifications = jdbc.queryForList(
                 """INSERT INTO status_notifications (id, service_order_id, history_id, status, recipient, state, next_attempt_at, last_error, created_at)
                    SELECT ?, ?, ?, ?, c.email, CASE WHEN c.email IS NULL THEN 'FAILED' ELSE 'PENDING' END,
                           ?, CASE WHEN c.email IS NULL THEN 'Recipient missing' ELSE NULL END, ?
-                   FROM customers c WHERE c.id = ? ON CONFLICT (history_id) DO NOTHING""",
+                   FROM customers c WHERE c.id = ? ON CONFLICT (history_id) DO NOTHING
+                   RETURNING state, last_error""",
                 UUID.randomUUID(), order.id.value, entry.id.value, entry.toStatus.name,
                 java.sql.Timestamp.from(entry.occurredAt), java.sql.Timestamp.from(entry.occurredAt), order.customerId.value,
             )
+            if (insertedNotifications.any { it["state"] == "FAILED" && it["last_error"] == "Recipient missing" }) {
+                telemetry.notificationFailed(ErrorCategory.RECIPIENT_MISSING)
+            }
         }
         return findById(order.id) ?: order
     }

@@ -89,7 +89,7 @@ resource "aws_vpc_security_group_egress_rule" "nlb_to_nodes" {
   referenced_security_group_id = module.eks.node_security_group_id
   ip_protocol                  = "tcp"
   from_port                    = 30080
-  to_port                      = 30080
+  to_port                      = 30081
 }
 
 resource "aws_vpc_security_group_ingress_rule" "nodes_from_nlb" {
@@ -98,7 +98,7 @@ resource "aws_vpc_security_group_ingress_rule" "nodes_from_nlb" {
   referenced_security_group_id = aws_security_group.nlb[0].id
   ip_protocol                  = "tcp"
   from_port                    = 30080
-  to_port                      = 30080
+  to_port                      = 30081
 }
 
 resource "aws_lb" "gateway" {
@@ -121,7 +121,7 @@ resource "aws_lb_target_group" "application" {
   health_check {
     protocol = "HTTP"
     path     = "/actuator/health/readiness"
-    port     = "traffic-port"
+    port     = "30081"
     matcher  = "200"
   }
   tags = local.tags

@@ -8,9 +8,20 @@ ServiceAccount `garage-flow` pode ler somente os quatro segredos da aplicação;
 monta os valores no pod. A role do node group ainda contém permissões de rede usadas pelo CNI.
 Deploy e planejamento usam runners CodeBuild e roles separadas, validados na conta. O Karpenter também usa EKS Pod Identity.
 
-Opcionalmente, `enable_gateway=true` acrescenta API Gateway HTTP, VPC Link, NLB interno, Lambda authorizer e grupos de segurança. O NLB encaminha ao NodePort 30080 do EKS; Terraform associa o target group ao Auto Scaling Group dos nós. O authorizer verifica assinatura HS256, emissor, expiração e papel ADMIN nas rotas administrativas, sem cache. A própria aplicação continua autorizando todas as rotas, incluindo rastreio e aprovação do cliente; a rota padrão do gateway apenas encaminha as demais requisições. O acesso externo ao gateway usa HTTPS; o trecho privado entre gateway e backend usa HTTP e deve ser substituído por TLS se exigido pelo ambiente.
+Opcionalmente, `enable_gateway=true` acrescenta API Gateway HTTP, VPC Link, NLB interno, Lambda authorizer e grupos de segurança. O NLB encaminha tráfego ao NodePort 30080 do EKS; Terraform associa o target group ao Auto Scaling Group dos nós. Como os endpoints Actuator ficam isolados na porta interna de management 8081, o health check do target group usa HTTP `/actuator/health/readiness` no NodePort 30081, enquanto o tráfego de clientes permanece no 30080. Os security groups permitem 30080–30081 somente entre NLB interno e nós do EKS; o API Gateway não possui rota/integração dedicada para `/actuator/prometheus`; mesmo quando um caminho desconhecido é encaminhado pela rota `$default`, a aplicação não escuta Actuator na porta pública e responde `404`. O authorizer verifica assinatura HS256, emissor, expiração e papel ADMIN nas rotas administrativas, sem cache. A própria aplicação continua autorizando todas as rotas, incluindo rastreio e aprovação do cliente; a rota padrão do gateway apenas encaminha as demais requisições. O acesso externo ao gateway usa HTTPS; o trecho privado entre gateway e backend usa HTTP e deve ser substituído por TLS se exigido pelo ambiente.
 
 Para habilitar o gateway, criar previamente no Secrets Manager um segredo cujo conteúdo seja exatamente o mesmo valor bruto de `JWT_SECRET` fornecido à aplicação, e informar somente seu ARN em `jwt_secret_arn`. Não colocar o valor em variáveis Terraform, arquivos versionados ou estado. A role da Lambda recebe somente leitura desse segredo; se ele usar chave KMS gerenciada pelo cliente, será necessário conceder também a permissão de descriptografia. Configurar a rotação coordenada em ambos os lados. O gateway e o NLB geram custos adicionais. A autenticação e uma consulta administrativa foram validadas por meio do gateway; rotação coordenada e demais cenários precisam de validação adicional.
+
+## Integração AWS-Datadog — decisão do MVP
+
+A integração AWS-Datadog para métricas de RDS, API Gateway e Lambda **fica manual e fora do MVP Terraform**. Nenhum recurso é criado por esta decisão. Os motivos são:
+
+1. a integração exige chaves de API/aplicação Datadog ou configuração equivalente que não pode ser versionada nem gravada em state sem revisão de segurança;
+2. a role de integração costuma ter leitura ampla em nível de projeto AWS, o que exige desenho de menor privilégio e autorização específica porque este projeto compartilha a organização Datadog `dossiverde`;
+3. habilitar a integração diretamente no state atual misturaria uma dependência operacional externa ao ciclo já sensível de VPC/EKS/RDS/gateway e dificultaria a separação dos repositórios da fase 3;
+4. o escopo mínimo de T023–T026 já fornece sinais de workload Kubernetes, logs, APM e eventos sem depender dessa integração.
+
+Opção futura versionável: criar um state/stack separado, com provider Datadog configurado por credenciais externas, uma role IAM de integração com permissões revisadas e somente os serviços necessários (`rds`, `api gateway`, `lambda`), tags `project:garage-flow`/`env`, e sem executar apply antes de autorização. Até lá, métricas de plataforma AWS gerenciada permanecem uma lacuna documentada na validação de T029; logs/métricas nativos de API Gateway e Lambda authorizer continuam disponíveis no CloudWatch da AWS, mas não são enviados ao Datadog por este Terraform.
 
 Pré-requisitos: Terraform, AWS CLI, acesso AWS autorizado, região e versão Kubernetes suportada, CIDRs de acesso ao endpoint EKS e orçamento aprovados. Antes de provisionar, configurar backend remoto criptografado e controlado para o estado, inicializar com `terraform init`, executar `terraform fmt -check`, `terraform validate` e revisar `terraform plan` e custos. Somente aplicar após revisão explícita. Não versionar arquivos de variáveis, credenciais ou estado.
 
@@ -56,7 +67,12 @@ helm upgrade --install secrets-provider-aws aws-secrets-manager/secrets-store-cs
 kubectl apply -f ../k8s/service-account.yaml -f ../k8s/secret-provider-class.yaml
 kubectl apply -f ../k8s/configmap.yaml -f ../k8s/runtime-config.yaml -f ../k8s/service.yaml -f ../k8s/hpa.yaml
 kubectl create configmap garage-flow-runtime --from-literal='DATABASE_URL=jdbc:postgresql://ENDPOINT_RDS:5432/garageflow' --dry-run=client -o yaml | kubectl apply -f -
-kubectl set image --local -f ../k8s/deployment.yaml backend=IMAGEM_PUBLICADA -o yaml | kubectl apply -f -
+RELEASE_VERSION=TAG_DA_IMAGEM_OU_COMMIT
+sed \
+  -e "s/tags.datadoghq.com\/version: \"dev\"/tags.datadoghq.com\/version: \"$RELEASE_VERSION\"/" \
+  -e "/name: APP_VERSION/{n;s/value: \"dev\"/value: \"$RELEASE_VERSION\"/;}" \
+  ../k8s/deployment.yaml > /tmp/garage-flow-deployment.yaml
+kubectl set image --local -f /tmp/garage-flow-deployment.yaml backend=IMAGEM_PUBLICADA -o yaml | kubectl apply -f -
 kubectl rollout status deployment/garage-flow
 kubectl top pods
 kubectl port-forward service/garage-flow 8080:80
@@ -67,6 +83,28 @@ O `k8s/secret.yaml.example` documenta as chaves esperadas para ambientes sem int
 Para validar o RDS sem passar pela API, aplique `k8s/demo/rds-validation.yaml`. O Job usa a mesma Pod Identity e credencial de aplicação, executa apenas consultas de versão, Flyway e contagem de OS e expira automaticamente após cinco minutos. Em 01/11/2026 ele retornou PostgreSQL 16.13, migração 3 e seis OS persistidas; o plano Terraform subsequente ficou sem mudanças e foi aceito pelo guardrail do banco.
 
 Há cobrança por EKS, nós EC2, NAT, RDS, armazenamento, segredos e tráfego. Planejar remoção após a demonstração sem excluir dados necessários: a proteção de exclusão do RDS e o snapshot final exigem decisão explícita. Nenhum recurso é criado apenas por adicionar estes arquivos.
+
+## Backup do Terraform state (obrigatório antes da separação de repositórios)
+
+A fase 3 divide este state monolítico em dois states (`garage-flow-infra-database` e `garage-flow-infra-kubernetes`). Antes de qualquer `terraform state mv`, importação ou remoção de endereço, é **obrigatório** executar backup externo e versionado do state atual.
+
+Procedimento versionado em `infra/scripts/backup_terraform_state.sh`:
+
+```sh
+aws login  # se a sessão do perfil garage-flow estiver expirada
+AWS_PROFILE=garage-flow infra/scripts/backup_terraform_state.sh
+```
+
+O script baixa `s3://garage-flow-tfstate-361659539017-us-east-2/garage-flow/terraform.tfstate` para `~/.garage-flow-state-backups/<timestamp-utc>/` — diretório **fora do repositório**, com permissão `700`/arquivos `600` — junto com `caller-identity.json`, metadados do objeto, manifesto de versões do objeto no bucket versionado e `SHA256SUMS` para verificação de integridade. O script aborta se a conta autenticada não for `361659539017`.
+
+Regras obrigatórias:
+
+- o state contém dados sensíveis e **nunca** deve ser copiado para dentro do repositório, commitado ou enviado a terceiros;
+- registrar no handoff/operações somente o caminho, a data e o checksum — nunca o conteúdo;
+- um novo backup é exigido imediatamente antes de cada migração de endereços (T032 e T036 da spec 004), além do backup inicial;
+- o bucket versionado já preserva versões históricas do objeto, mas isso **não** substitui a cópia externa local exigida aqui.
+
+**Status em 2026-12-03**: procedimento criado e diretório seguro preparado; execução **pendente** porque a sessão do perfil `garage-flow` expirou e `aws login` exige reautenticação interativa do responsável. Nenhum `state mv` pode ocorrer antes deste backup.
 
 ## Encerramento do ambiente
 
