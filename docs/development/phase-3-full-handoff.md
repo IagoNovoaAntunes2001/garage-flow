@@ -1,6 +1,6 @@
 # Handoff — fase 3 completa do Garage Flow
 
-**Data**: 2026-12-03 (sessão 6 — revisão estática da spec 003 registrada; implementação permanece no estado da sessão 5)
+**Data**: 2026-12-03 (sessão 7 — achados estáticos 1–4 corrigidos e publicados; validação externa aguardando reautenticação AWS)
 **Workspace correto**: `/Users/yasminramosnovoa/AndroidStudioProjects/garage-flow`
 **Branch atual**: `feature/fase3-observabilidade-datadog`
 **Origem**: clone de `https://github.com/IagoNovoaAntunes2001/garage-flow.git`
@@ -10,10 +10,20 @@
 > handoff com o estado exato e prossiga em nova sessão. Nunca continue operando com
 > contexto degradado. O responsável deve ser avisado antes da troca de sessão.
 
-## Estado atual — LEIA PRIMEIRO (atualizado 2026-12-03, sessão 6)
+## Estado atual — LEIA PRIMEIRO (atualizado 2026-12-03, sessão 7)
 
-**Fase**: spec 003 T001–T028 e T030–T032/T035–T037/T041–T043 concluídas e validadas somente em artefatos locais/versionados. T029, T033, T034 e T038–T040 permanecem bloqueadas porque exigem conta Datadog, cluster, canal externo, aplicação real ou falha controlada autorizada. Próxima frente segura: revisão humana/PR dos artefatos locais ou continuar pendências não externas; não executar ações externas sem autorização explícita.
-**O trabalho foi commitado e a branch foi publicada no remoto.** Commit principal: `1bcd7d6` (`feat: consolidar observabilidade e planejamento da fase 3`). Antes de qualquer nova alteração, confirmar `git status --short --branch` e `git log --oneline -3`. Não apagar, não resetar e não usar `git clean` em trabalho alheio.
+**Fase**: spec 003 T001–T028 e T030–T032/T035–T037/T041–T043 concluídas e validadas em artefatos locais/versionados. Os achados estáticos 1–4 da sessão 6 foram corrigidos e publicados no commit `9822e5d` (`fix: corrigir lacunas estáticas de observabilidade`); o achado 5 virou pré-requisito documentado de T029. T029, T033, T034 e T038–T040 permanecem pendentes porque exigem conta Datadog, cluster, canal externo, aplicação real ou falha controlada. O responsável autorizou as pendências externas nesta sessão, exceto tocar em recursos DossiVerde; entretanto a execução de T029 está temporariamente bloqueada pela reautenticação AWS interativa do profile `garage-flow` e pela disponibilização/verificação segura das credenciais Datadog.
+**O trabalho foi commitado e a branch foi publicada no remoto.** Antes de qualquer nova alteração, confirmar `git status --short --branch` e `git log --oneline -3`. Não apagar, não resetar e não usar `git clean` em trabalho alheio.
+
+### Sessão 7 — correções locais publicadas e preparação da validação externa (2026-12-03)
+
+- Estado inicial confirmado: branch `feature/fase3-observabilidade-datadog`, HEAD `ecd7192`; o working tree continha apenas a atualização de handoff da sessão 6, preservada e commitada.
+- O responsável autorizou explicitamente as pendências externas, exceto tocar no DossiVerde. Mesmo assim, nenhuma instalação/alteração AWS, Kubernetes ou Datadog foi executada porque a autenticação local expirou antes da primeira ação.
+- Correções locais publicadas em `9822e5d`: unified tags completas no metadata do Deployment e do HPA; pipeline/manual renderizam a versão também no HPA; dashboard operacional passa a cobrir CPU/memória versus request/limit e réplicas current/desired/min/max do HPA; monitor de latência usa `percentile(last_15m):p95:...`; falha de entrega passa a emitir campo JSON estruturado `error_type=delivery_failed`; quickstart/documentação registram o pré-requisito de percentile aggregations no Metrics Catalog.
+- Validações executadas antes do commit: `scripts/validate-k8s-observability.sh` ✅ **65 verificações**; parse JSON/YAML ✅; validação estrutural dashboards/monitores ✅; compile Kotlin/test Kotlin ✅; classe `ServiceOrderLifecycleIntegrationTest` ✅; `./gradlew clean test` ✅ **131 testes, 0 falhas, 0 erros, 2 skipped**; `./gradlew build koverVerify` ✅; `git diff --check` ✅; scan das linhas adicionadas sem segredos/hex suspeitos ✅.
+- Push executado com sucesso para `origin/feature/fase3-observabilidade-datadog`: `ecd7192..9822e5d`.
+- Checagem externa somente leitura: `kubectl` aponta para o contexto `arn:aws:eks:us-east-2:361659539017:cluster/garage-flow`; entretanto `aws sts get-caller-identity --profile garage-flow` falhou com sessão expirada. O AWS MCP atual responde pela conta `192813646576`, não pela conta esperada `361659539017`, portanto não deve ser usado para mutações do Garage Flow até correção/reconexão. `DD_API_KEY`/`DD_APP_KEY` não estavam presentes no ambiente nem no `.env` local.
+- Próximo passo seguro: executar `aws login --profile garage-flow` somente após confirmação interativa do responsável, escolhendo/confirmando a conta `361659539017`; depois validar acesso somente leitura ao cluster e procurar credenciais Datadog em cofre autorizado. Se não existirem, pedir ao responsável que as forneça por canal seguro. Somente então iniciar T029.
 
 ### Sessão 6 — revisão estática sem ações externas (2026-12-03)
 
