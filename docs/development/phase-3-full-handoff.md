@@ -1,6 +1,6 @@
 # Handoff — fase 3 completa do Garage Flow
 
-**Data**: 2026-12-03 (sessão 7 — achados estáticos 1–4 corrigidos e publicados; validação externa aguardando reautenticação AWS)
+**Data**: 2026-12-03 (sessão 7 — T029 validada em Kubernetes local descartável; percentis/dashboards aguardando credencial de escrita)
 **Workspace correto**: `/Users/yasminramosnovoa/AndroidStudioProjects/garage-flow`
 **Branch atual**: `feature/fase3-observabilidade-datadog`
 **Origem**: clone de `https://github.com/IagoNovoaAntunes2001/garage-flow.git`
@@ -14,6 +14,20 @@
 
 **Fase**: spec 003 T001–T028 e T030–T032/T035–T037/T041–T043 concluídas e validadas em artefatos locais/versionados. Os achados estáticos 1–4 da sessão 6 foram corrigidos e publicados no commit `9822e5d` (`fix: corrigir lacunas estáticas de observabilidade`); o achado 5 virou pré-requisito documentado de T029. T029, T033, T034 e T038–T040 permanecem pendentes porque exigem conta Datadog, cluster, canal externo, aplicação real ou falha controlada. O responsável autorizou as pendências externas nesta sessão, exceto tocar em recursos DossiVerde; entretanto a execução de T029 está temporariamente bloqueada pela reautenticação AWS interativa do profile `garage-flow` e pela disponibilização/verificação segura das credenciais Datadog.
 **O trabalho foi commitado e a branch foi publicada no remoto.** Antes de qualquer nova alteração, confirmar `git status --short --branch` e `git log --oneline -3`. Não apagar, não resetar e não usar `git clean` em trabalho alheio.
+
+### Sessão 7b — T029 executada em Kubernetes local descartável (2026-12-03)
+
+- O responsável explicou que o projeto AWS `361659539017` foi removido por custo e autorizou usar o que existe hoje, pensando em custo. Inventário somente leitura do projeto AWS atualmente acessível `192813646576` em `us-east-2`: **sem** EKS/ECS/ECR/RDS/EC2. Nada foi criado em AWS e nenhum recurso DossiVerde foi alterado.
+- Por custo, T029 foi executada em cluster local descartável `kind-garage-flow-obs` (kind v0.30.0/Kubernetes v1.34.0). Isso validou Kubernetes/Datadog, mas **não** substitui EKS nem valida AWS gerenciado. O cluster local ainda existia ao final da sessão; remover somente com confirmação do responsável.
+- Commit publicado: `5b5947a` (`feat: validar observabilidade em kubernetes controlado`). Checkbox T029 marcado em `specs/003-observabilidade-datadog/tasks.md` após evidência registrada em `docs/operations/observability-validation.md`.
+- Evidências principais: Agent `3/3 Running`, Cluster Agent `1/1 Running`, Operator 0 pods, Remote Configuration false, webhook `failurePolicy=Ignore`; rollout de 2 réplicas com init containers Datadog; `/actuator/prometheus` 404 na porta pública e 200 na management; 45 requisições `obs-validation-c-001..045`; 51 logs Datadog correlacionados e 31 spans indexados com `correlation_id`, todos com `service/env/version` corretos e 0 termos sensíveis controlados; métricas customizadas, CPU/memória e HPA observadas.
+- Correções novas publicadas: chart `3.279.0` habilita Operator e Remote Configuration por padrão, então `datadog.operator.enabled=false` e `remoteConfiguration.enabled=false` de nível superior foram adicionados; `labelsAsTags` foi necessário para que métricas `kubernetes_state.hpa.*` carreguem `env/service/version` de Deployment/HPA. Validação estática agora tem **68 verificações**; `helm template` confirmou 0 ocorrências de `datadog-agent-operator`.
+- Limitações/adaptações locais: CSI substituído por Secret comum no mesmo mount path; PostgreSQL efêmero dentro do kind; `datadog.kubelet.tlsVerify=false` usado somente no kind; sem metrics-server no kind, portanto `hpa.desired_replicas=0` mesmo com current=2/min=2/max=4. No EKS alvo o metrics-server é add-on.
+- Achado 5 confirmado: `garage_flow.http_server_requests_seconds` e `garage_flow.service_order_status_duration_seconds` não possuem tag configuration/percentile aggregations; `p50`/`p95` retornam `missing_aggregation`. A ativação não foi feita porque não há application key disponível e o MCP Datadog é somente leitura. É pré-requisito para T033/T038.
+- `percentile(last_15m):p95:` continua sendo sintaxe de evaluation aggregation de monitor a validar em T038; não é aceita como query geral de Metrics Explorer. Queries exploratórias usam `p95:` após ativação.
+- Uso/custo: baseline antes da validação `ingested_spans=1.730.379 bytes` na hora 17:00 UTC. Usage API ainda estava atrasada e só mostrava até 18:00 UTC ao final; delta precisa ser reconsultado depois. O uso foi local, sem custo AWS de compute.
+- Credenciais: a API key Datadog existente no cofre foi usada sem exposição; nenhuma application key foi encontrada. O profile `garage-flow` local aponta para projeto removido e segue expirado/inutilizável; o profile default local e o AWS MCP estavam na conta `192813646576`. Não usar esse acesso para criar recursos sem nova confirmação.
+- Próximos passos seguros: confirmar/remover cluster kind; obter application key/canal de escrita Datadog ou pedir ativação manual dos percentis; então T033 dashboards, T034 evidências, T038/T039 monitores/canal e T040 falha controlada. Se EKS for recriado, complementar T029 em ambiente real antes de considerar a lacuna AWS fechada.
 
 ### Sessão 7 — correções locais publicadas e preparação da validação externa (2026-12-03)
 
