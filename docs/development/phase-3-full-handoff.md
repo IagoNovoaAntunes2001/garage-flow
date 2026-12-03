@@ -13,7 +13,7 @@
 ## Estado atual — LEIA PRIMEIRO (atualizado 2026-12-03, sessão 5)
 
 **Fase**: spec 003 T001–T028 e T030–T032/T035–T037/T041–T043 concluídas e validadas somente em artefatos locais/versionados. T029, T033, T034 e T038–T040 permanecem bloqueadas porque exigem conta Datadog, cluster, canal externo, aplicação real ou falha controlada autorizada. Próxima frente segura: revisão humana/PR dos artefatos locais ou continuar pendências não externas; não executar ações externas sem autorização explícita.
-**Nada foi commitado nem pushado.** Todo o trabalho está no working tree. Não apagar, não resetar, não usar `git clean`.
+**O trabalho foi commitado e a branch foi publicada no remoto.** Commit principal: `1bcd7d6` (`feat: consolidar observabilidade e planejamento da fase 3`). Antes de qualquer nova alteração, confirmar `git status --short --branch` e `git log --oneline -3`. Não apagar, não resetar e não usar `git clean` em trabalho alheio.
 
 
 ### Spec 003 — sessão 5: T030–T032, T035–T037 e T041–T043 concluídas localmente
@@ -34,7 +34,7 @@
   - `src/test/kotlin/com/example/techchallenge/serviceorder/application/ObservabilityPerformanceMeasurementTest.kt` — medição opt-in, fora do CI normal.
 - Validações executadas nesta sessão: parse JSON dos dashboards/monitores ✅; validação estrutural local dos artefatos ✅; `scripts/validate-k8s-observability.sh` ✅ **56 verificações**; teste específico de actuator/histogramas ✅; `./gradlew clean test` ✅ **131 testes, 0 falhas, 0 erros, 2 skipped**; `./gradlew build koverVerify` ✅; `git diff --check` ✅; scan local sem hex longos/segredos/canais ✅.
 - Medição opt-in observada: `instrumentedNsPerOp=207`, `noopNsPerOp=29`, overhead estimado **178 ns por chamada de telemetria**; fluxo crítico com 10.000 OS manteve `p95Ms=15`, igual ao baseline local da fase 2 e abaixo do alvo preliminar de 500 ms. Isso não substitui validação em EKS com Agent/tracer.
-- **Não houve** aplicação de dashboards/monitores, configuração de canal externo, instalação de agente, `terraform apply`, `kubectl apply`, ação AWS/GitHub/Datadog real, commit ou push.
+- **Não houve** aplicação de dashboards/monitores, configuração de canal externo, instalação de agente, `terraform apply`, `kubectl apply` ou ação real em AWS/Kubernetes/Datadog. Ao final da sessão, o responsável autorizou commit/push da branch; o commit principal foi `1bcd7d6`.
 
 ### Decisões técnicas da sessão 5 — não reabrir sem motivo
 
@@ -278,27 +278,28 @@ Não use nem apague o clone antigo:
 
 Leia primeiro, nesta ordem:
 1. `docs/development/phase-3-full-handoff.md` — especialmente a seção
-   "Estado atual — LEIA PRIMEIRO" da sessão 4 e as decisões técnicas das sessões 3/4.
+   "Estado atual — LEIA PRIMEIRO" da sessão 5 e as decisões técnicas das sessões 3/4/5.
 2. `docs/operations/observability-validation.md`
-3. `specs/003-observabilidade-datadog/tasks.md` (T030+; T020–T028 já concluídas)
+3. `specs/003-observabilidade-datadog/tasks.md` (T029/T033/T034/T038+; demais fatias locais já concluídas)
 4. `specs/003-observabilidade-datadog/contracts/dashboards.md`,
    `contracts/alerts.md` e `contracts/telemetry.md`
 
 Importante:
-- Nada foi commitado/pushado; tudo está no working tree. Não apague, não faça
-  reset e não use `git clean`.
+- O trabalho já foi commitado e a branch publicada. Ainda assim, valide
+  `git status --short --branch` antes de mexer; não apague, não faça reset e
+  não use `git clean` em trabalho alheio.
 - Não altere recursos reais de AWS, Kubernetes, GitHub ou Datadog sem
   autorização explícita. Não escreva segredos no repositório. DossiVerde intocável.
 - Antes de mexer em código, valide `git status` e confirme workspace/branch.
-- Spec 003 T001–T028 já estão concluídas e validadas localmente; não refazer sem motivo.
-- T029 permanece bloqueada até autorização explícita porque exige cluster e conta Datadog reais.
+- Spec 003 T001–T028 e T030–T032/T035–T037/T041–T043 já estão concluídas e
+  validadas localmente; não refazer sem motivo.
+- T029, T033, T034 e T038–T040 permanecem bloqueadas até autorização explícita
+  porque exigem cluster, conta Datadog, canal externo, aplicação real ou falha
+  controlada.
 
-Primeiro passo recomendado: implementar somente artefatos locais/versionados de
-T030–T032 (dashboards JSON e procedimento), T035–T037 (monitores/runbooks) e
-T041–T043 (performance, custo/cardinalidade, tracing/limitações), sem aplicar
-dashboards/monitores, sem instalar agente, sem apply e sem ações externas.
-T033/T038/T039/T040 também envolvem ações externas e ficam bloqueadas até
-autorização explícita.
+Primeiro passo recomendado: revisar o trabalho publicado e, somente com nova
+autorização explícita, iniciar T029. Antes de aplicar dashboards/monitores ou
+configurar canais, confirmar nomes/tags/consultas na validação controlada.
 
 Pendência externa bloqueada aguardando o responsável: reautenticação AWS na
 conta 361659539017 para backup do Terraform state (spec 004 T004).
