@@ -17,14 +17,14 @@ Não usar `latest` como identificação final de imagem, tracer ou versão de re
 
 `k8s/datadog/values.yaml` ativa somente a coleta mínima para a validação inicial:
 
-- métricas Kubernetes essenciais via `kubernetes_state_core`;
+- métricas Kubernetes essenciais via `kubernetes_state_core`, incluindo mapeamento controlado das labels `tags.datadoghq.com/env|service|version` de Deployment/HPA para as tags `env/service/version`;
 - eventos Kubernetes filtrados para falhas relevantes de pods/nós;
 - logs somente de containers explicitamente anotados — `containerCollectAll` permanece `false`;
 - APM por socket Unix, sem hostPort TCP;
 - Admission Controller opt-in por label, com `mutateUnlabelled: false` e `failurePolicy: Ignore`;
 - OpenMetrics somente na lista aprovada em `k8s/deployment.yaml`, com limite de 2000 métricas por scrape.
 
-Ficam desativados nesta configuração mínima: process agent, live containers, orchestrator explorer, coleta de metadados de imagens, eventos de ciclo de vida de containers, Remote Configuration, CSPM/CWS, métricas de Secrets/ConfigMaps e metrics provider/cluster autoscaling. Isso reduz custo, cardinalidade, exposição de metadados sensíveis, superfície de controle remoto e permissões desnecessárias. O kube-state-metrics legado do chart também permanece desativado porque `kubernetes_state_core` já é usado.
+Ficam desativados nesta configuração mínima: process agent, live containers, orchestrator explorer, coleta de metadados de imagens, eventos de ciclo de vida de containers, Remote Configuration — inclusive a chave preferencial de nível superior do chart — Datadog Operator, CSPM/CWS, métricas de Secrets/ConfigMaps e metrics provider/cluster autoscaling. Isso reduz custo, cardinalidade, exposição de metadados sensíveis, superfície de controle remoto e permissões desnecessárias. O kube-state-metrics legado do chart também permanece desativado porque `kubernetes_state_core` já é usado. O chart `3.279.0` habilita Operator e Remote Configuration por padrão; por isso os valores `datadog.operator.enabled=false` e `remoteConfiguration.enabled=false` são obrigatórios e cobertos pela validação estática.
 
 ## Permissões cluster-wide — autorização obrigatória
 
@@ -69,6 +69,11 @@ helm upgrade --install datadog-agent datadog \
 ```
 
 Para homologação, os artefatos atuais usam `env:homologacao`. Antes de qualquer uso em produção, revisar e alterar deliberadamente `tags.datadoghq.com/env`, `APP_ENV` e `datadog.tags` para `producao`; não reutilizar a configuração de homologação sem revisão.
+
+
+## Adaptação somente para kind/minikube locais
+
+Em clusters locais sem certificado kubelet confiável, como kind/minikube, a validação pode exigir `--set datadog.kubelet.tlsVerify=false` no comando Helm. Essa opção é somente uma adaptação local descartável e **não** está em `k8s/datadog/values.yaml`; não usá-la em EKS ou outro ambiente real sem revisão de segurança. O kind também não possui o metrics-server do EKS, portanto `kubernetes_state.hpa.desired_replicas` pode permanecer `0` mesmo com o HPA correto.
 
 ## Verificação operacional após instalação autorizada
 

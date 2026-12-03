@@ -64,7 +64,7 @@
 - [x] T026 [US2] Documentar permissões cluster-wide, comando de instalação, comando de remoção e autorização obrigatória em `docs/operations/datadog-agent-install.md`
 - [x] T027 [P] [US2] Criar desenho/opção Terraform da integração AWS-Datadog para RDS/API Gateway/Lambda em `infra/datadog-integration.tf` ou documentar explicitamente por que fica manual/fora do MVP em `infra/README.md`
 - [x] T028 [US2] Atualizar health check/target group/probes em `infra/gateway.tf` somente se a separação da porta de management exigir, mantendo rota pública sem `/actuator/prometheus`
-- [ ] T029 [US2] Executar validação autorizada em homologação/demonstração conforme `quickstart.md` item 3 e registrar métricas de plataforma, logs, traces e correlação observados em `docs/operations/observability-validation.md`
+- [x] T029 [US2] Executar validação autorizada em homologação/demonstração conforme `quickstart.md` item 3 e registrar métricas de plataforma, logs, traces e correlação observados em `docs/operations/observability-validation.md`
 
 **Checkpoint US2**: Kubernetes e integrações essenciais são visíveis ou possuem lacuna formalmente registrada.
 

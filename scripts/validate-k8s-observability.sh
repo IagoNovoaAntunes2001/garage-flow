@@ -184,6 +184,7 @@ for snippet, message in [
     ("  apiKeyExistingSecret: datadog-credentials", "Agent deve usar somente secret externo datadog-credentials"),
     ("  kubeStateMetricsEnabled: false", "kube-state-metrics legado deve permanecer desativado"),
     ("    collectSecretMetrics: false", "coleta de métricas de Secret deve permanecer desativada"),
+    ("    labelsAsTags:\n      deployment:\n        tags_datadoghq_com_env: env\n        tags_datadoghq_com_service: service\n        tags_datadoghq_com_version: version\n      horizontalpodautoscaler:\n        tags_datadoghq_com_env: env\n        tags_datadoghq_com_service: service\n        tags_datadoghq_com_version: version", "Kubernetes State Core deve mapear unified tags controladas de Deployment/HPA"),
     ("  collectEvents: true", "coleta mínima de eventos Kubernetes deve estar ativa"),
     ("  logs:\n    enabled: true\n    containerCollectAll: false", "logs devem estar ativos sem coletar todos os containers indiscriminadamente"),
     ("  apm:\n    socketEnabled: true\n    portEnabled: false", "APM deve usar socket Unix sem hostPort TCP"),
@@ -191,10 +192,13 @@ for snippet, message in [
     ("  orchestratorExplorer:\n    enabled: false", "orchestrator explorer deve permanecer desativado na coleta mínima"),
     ("  containerImageCollection:\n    enabled: false", "coleta de metadados de imagens deve permanecer desativada na coleta mínima"),
     ("  containerLifecycle:\n    enabled: false", "eventos de ciclo de vida de containers devem permanecer desativados na coleta mínima"),
-    ("  remoteConfiguration:\n    enabled: false", "remote configuration deve permanecer desativada na validação controlada"),
+    ("  remoteConfiguration:\n    enabled: false", "remote configuration legada deve permanecer desativada na validação controlada"),
+    ("  operator:\n    enabled: false", "Datadog Operator deve permanecer desativado na instalação mínima"),
     ("    enabled: true\n    mutateUnlabelled: false\n    configMode: socket\n    failurePolicy: Ignore", "Admission Controller deve ser opt-in, socket e failurePolicy Ignore"),
 ]:
     check(snippet in values, message)
+check(re.search(r"^remoteConfiguration:\n  enabled: false\s*$", values, re.MULTILINE) is not None,
+      "remoteConfiguration preferencial de nível superior deve permanecer desativada")
 check(not re.search(r"^\s*apiKey:\s*\S+", values, re.MULTILINE), "values.yaml não pode conter apiKey literal")
 check(not re.search(r"^\s*appKey:\s*\S+", values, re.MULTILINE), "values.yaml não pode conter appKey literal")
 

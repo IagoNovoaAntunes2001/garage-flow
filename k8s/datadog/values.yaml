@@ -11,6 +11,15 @@ datadog:
     ignoreLegacyKSMCheck: true
     collectSecretMetrics: false
     collectConfigMaps: false
+    labelsAsTags:
+      deployment:
+        tags_datadoghq_com_env: env
+        tags_datadoghq_com_service: service
+        tags_datadoghq_com_version: version
+      horizontalpodautoscaler:
+        tags_datadoghq_com_env: env
+        tags_datadoghq_com_service: service
+        tags_datadoghq_com_version: version
   collectEvents: true
   kubernetesEvents:
     filteringEnabled: true
@@ -50,6 +59,8 @@ datadog:
     enabled: false
   remoteConfiguration:
     enabled: false
+  operator:
+    enabled: false
   securityAgent:
     compliance:
       enabled: false
@@ -69,3 +80,6 @@ clusterAgent:
 
 agents:
   enabled: true
+
+remoteConfiguration:
+  enabled: false

@@ -349,3 +349,109 @@ Escopo executado: fatia corretiva local recomendada antes de T029/T033/T038. **N
 - A validação de schema por ferramenta interativa de widgets não foi usada nesta fatia; a validação foi estrutural/local. A aplicação em T033 deve validar eventuais erros de schema retornados pela API antes de considerar o painel aplicado.
 - As tags do HPA/Deployment foram validadas estaticamente. A extração efetiva dessas labels pelo Datadog Agent/Kubernetes State Core depende da validação em cluster autorizado.
 - Não houve rollout, instalação de Agent, ativação de percentile aggregations, criação/alteração de dashboards/monitores ou consulta mutadora externa.
+
+---
+
+## Validação controlada T029 — Kubernetes/Datadog em cluster local descartável (2026-12-03)
+
+**Janela**: aproximadamente 23:05–23:32 UTC de 2026-12-03.
+**Ambiente**: cluster Kubernetes local descartável `kind-garage-flow-obs` (kind v0.30.0, Kubernetes v1.34.0), sem custo AWS de compute. Helm chart Datadog `3.279.0`, Agent/Cluster Agent `7.84.6`, tracer Java `v1.69.1`, versão implantada `obs-validation-20261203`.
+
+### Contexto, autorização e limitações da execução
+
+- O projeto AWS original `361659539017` foi removido pelo responsável por custo. O projeto AWS atualmente acessível (`192813646576`) foi inventariado somente leitura em `us-east-2`: **sem** clusters EKS/ECS, repositórios ECR, instâncias RDS ou EC2. Não havia infraestrutura AWS existente que pudesse ser reutilizada para T029.
+- Por decisão de custo do responsável, a validação foi executada em Kubernetes local kind. Isso valida a integração Kubernetes/Datadog, admission, unified tags, logs, métricas e traces, mas **não substitui** uma validação futura em EKS e não valida integração AWS-Datadog de RDS/API Gateway/Lambda. Essa lacuna permanece formalmente registrada.
+- Adaptações exclusivas do ambiente local descartável: Secrets Store CSI foi substituído por um Secret Kubernetes comum montado no mesmo caminho; PostgreSQL foi executado efemeramente no cluster; `--set datadog.kubelet.tlsVerify=false` foi necessário somente para o kind; o kind não possui metrics-server, enquanto o EKS alvo provisiona esse add-on.
+- A chave de API Datadog existente no cofre autorizado foi usada sem imprimir/copiar o valor para o repositório. Nenhuma chave foi commitada. Não havia application key disponível no inventário; o MCP Datadog da sessão permanece somente leitura.
+- Nenhum recurso DossiVerde foi criado, alterado ou removido. Nenhum recurso AWS foi criado.
+
+### Correções operacionais descobertas durante a validação
+
+1. O chart `3.279.0` habilita **Datadog Operator** e **Remote Configuration** por padrão. `k8s/datadog/values.yaml` foi corrigido para desabilitar `datadog.operator.enabled=false` e também a chave preferencial `remoteConfiguration.enabled=false` de nível superior.
+2. As labels `tags.datadoghq.com/env|service|version` no HPA/Deployment não aparecem automaticamente como tags nas métricas `kubernetes_state.*`. Foi necessário configurar `datadog.kubeStateMetricsCore.labelsAsTags` para mapear `tags_datadoghq_com_env|service|version` de `deployment` e `horizontalpodautoscaler` para `env/service/version`.
+3. `scripts/validate-k8s-observability.sh` foi ampliado para cobrir essas condições e passou a validar **68 verificações**.
+4. Em kind, o primeiro Agent entrou em `CrashLoopBackOff` por não conseguir resolver hostname via kubelet TLS. A documentação operacional foi ajustada: `datadog.kubelet.tlsVerify=false` é adaptação somente local e não deve ser usada em EKS sem revisão.
+
+### Evidências de plataforma e instrumentação
+
+| Item | Resultado observado |
+| --- | --- |
+| Helm release `datadog-agent` | revision 2 implantada com sucesso após valores corrigidos |
+| Node Agent | `3/3 Running` |
+| Cluster Agent | `1/1 Running` |
+| Datadog Operator | **0 pods**, conforme desativação |
+| Remote Configuration | `DD_REMOTE_CONFIGURATION_ENABLED=false` no Agent e Cluster Agent |
+| Admission webhook | `failurePolicy=Ignore` |
+| Deployment Garage Flow | rollout de 2 réplicas concluído |
+| Init containers de instrumentação | `datadog-lib-java-init` e `datadog-init-apm-inject` presentes |
+| Unified tags no workload | `DD_ENV=homologacao`, `DD_SERVICE=garage-flow`, `DD_VERSION=obs-validation-20261203` |
+| APM | `DD_TRACE_AGENT_URL=unix:///var/run/datadog/apm.socket` |
+| Headers de correlação | somente `x-correlation-id:correlation_id` em request/response |
+| `/actuator/prometheus` público | `404` na porta pública `30080` |
+| `/actuator/health` management | `200` na porta `30081` |
+| `/actuator/prometheus` management | `200` na porta `30081` |
+| Deployment/HPA | labels `env/service/version` presentes com `obs-validation-20261203` |
+
+### Tráfego controlado
+
+Foram geradas **45 requisições** com IDs `obs-validation-c-001` a `obs-validation-c-045`:
+
+- 42 respostas `200`;
+- 2 respostas `401` de autenticação inválida controlada;
+- 1 resposta `201` de criação de OS;
+- fluxo de OS executado até `DELIVERED`, incluindo decisão externa aprovada com token fictício local.
+
+### Evidências em logs e traces
+
+- Logs locais coletados dos pods: **51 linhas** contendo `obs-validation-c-*`; **51/51 eram JSON válido**; **51/51 tinham `correlationId`**; nenhuma continha senha fictícia, token de integração fictício ou documento completo usado no teste. As linhas locais também continham campos `dd.trace_id`, `dd.span_id`, `dd.service`, `dd.env` e `dd.version`.
+- Datadog Logs: consulta `service:garage-flow env:homologacao @correlationId:obs-validation-c-*` retornou **51 logs**, todos com `correlationId` esperado, `service=garage-flow`, `env=homologacao`, `version=obs-validation-20261203` e **0 ocorrências dos termos sensíveis controlados**.
+- Datadog APM/spans: consulta `service:garage-flow env:homologacao @correlation_id:obs-validation-c-*` retornou **31 spans indexados** com `correlation_id` iniciando por `obs-validation-c-`, `version=obs-validation-20261203` e tags `project:garage-flow`, `service:garage-flow`, `env:homologacao`; **0 ocorrências dos termos sensíveis controlados**.
+- A leitura de spans usa somente spans indexados/retidos; portanto 31 é evidência de correlação, não total de requisições. O total de requisições deve ser medido por métricas, não pela amostra de spans.
+
+### Evidências em métricas
+
+Consultas executadas na janela de aproximadamente uma hora:
+
+| Consulta | Evidência |
+| --- | --- |
+| `sum:garage_flow.service_orders.count{service:garage-flow,env:homologacao,version:obs-validation-20261203}` | 1 série, soma observada 4 (inclui tentativas controladas de roteiro antes do fluxo final) |
+| `sum:garage_flow.service_order_status_transitions.count{service:garage-flow,env:homologacao}` | 1 série, soma observada 5 |
+| `sum:garage_flow.service_order_external_decisions.count{service:garage-flow,env:homologacao}` | 1 série, soma observada 1 |
+| `count:garage_flow.http_server_requests_seconds{service:garage-flow,env:homologacao}` | 1 série, máximo 45 por intervalo, confirmando as 45 requisições do roteiro |
+| `avg:kubernetes.cpu.usage.total{service:garage-flow,env:homologacao,version:obs-validation-20261203,kube_container_name:backend}` | 1 série presente |
+| `avg:kubernetes.memory.usage{service:garage-flow,env:homologacao,version:obs-validation-20261203,kube_container_name:backend}` | 1 série presente |
+| `avg:kubernetes_state.hpa.current_replicas{service:garage-flow,env:homologacao,version:obs-validation-20261203,horizontalpodautoscaler:garage-flow}` | 1 série, valor 2 |
+| `avg:kubernetes_state.hpa.min_replicas{...mesmo escopo...}` | 1 série, valor 2 |
+| `avg:kubernetes_state.hpa.max_replicas{...mesmo escopo...}` | 1 série, valor 4 |
+| `avg:kubernetes_state.hpa.desired_replicas{...mesmo escopo...}` | série presente, valor 0 no kind porque não há metrics-server; no EKS alvo o metrics-server é provisionado como add-on |
+
+A tag correta do HPA em Kubernetes State Core é `horizontalpodautoscaler:garage-flow`; a forma legada `hpa:garage-flow` não retornou série.
+
+### Percentis de distribuição — pré-requisito confirmado
+
+- `garage_flow.http_server_requests_seconds` e `garage_flow.service_order_status_duration_seconds` **não possuem tag configuration** no Metrics Catalog nesta organização.
+- Consultas `p50:`/`p95:` retornaram `missing_aggregation` para essas distribuições. Portanto o achado 5 está confirmado: é necessário habilitar `includePercentiles`/percentile aggregations antes de validar widgets/monitores percentis.
+- A ativação **não** foi executada porque exige application key/autorização aplicável de escrita e o acesso MCP desta sessão é somente leitura. Ela permanece pré-requisito externo de T033/T038, com escopo restrito às duas métricas `garage_flow.*`.
+- A forma `percentile(last_15m):p95:...` é sintaxe de evaluation aggregation de monitor, não uma query geral de Metrics Explorer; ela ainda precisa ser validada pela API/UI de monitores em T038. A query geral equivalente para exploração é `p95:...` após ativar percentis.
+
+### Custo/uso
+
+- Antes da validação, a consulta de uso retornou `ingested_spans` de 1.730.379 bytes na hora 17:00 UTC.
+- A consulta posterior ainda retornava dados apenas até 18:00 UTC por atraso de uso/billing; portanto não foi possível calcular o delta da validação nesta sessão. Reconsultar Plan & Usage/hourly usage após a janela de atraso antes de tomar decisão de manter coleta ativa.
+- O cluster kind é local e não gerou custo AWS. Nenhum host AWS foi adicionado. O Datadog passou a receber telemetria de um host/container local durante a validação.
+
+### Critérios de falha avaliados
+
+- Endpoint de métricas não ficou acessível pela porta pública da aplicação.
+- Não foram encontrados segredos, tokens, documentos completos ou payloads sensíveis nos 51 logs/31 spans inspecionados.
+- Métricas customizadas não usaram IDs de OS/correlação como label.
+- Não houve mistura com produção: todo o tráfego usou `env=homologacao` e `version=obs-validation-20261203` em cluster local descartável.
+- A coleta foi executada sem modificar recursos DossiVerde.
+
+### Pendências após T029 local
+
+1. Reexecutar T029 ou um complemento em EKS real quando houver projeto/infraestrutura AWS autorizada, para validar storage CSI, RDS/API Gateway/Lambda e comportamento real de rede/NodePort.
+2. Habilitar percentile aggregations nas duas distribuições `garage_flow.*` com credencial/escopo autorizados; registrar horário e revalidar `p50/p95`.
+3. Aplicar/validar dashboards em T033 somente com application key ou canal de escrita autorizado.
+4. Validar sintaxe dos monitores e configurar canal externo em T038/T039; não inventar destinatário no repositório.
+5. Remover ou desligar o cluster local descartável após confirmação do responsável se ele ainda estiver ativo.
