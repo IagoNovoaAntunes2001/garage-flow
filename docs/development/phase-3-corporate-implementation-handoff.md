@@ -1,7 +1,7 @@
 # Handoff de implementação — fase 3 corporativa do Garage Flow
 
-**Data:** 2026-12-04  
-**Workspace autorizado:** `/Users/yasminramosnovoa/AndroidStudioProjects/garage-flow`  
+**Data:** 2026-12-04
+**Workspace autorizado:** `/Users/yasminramosnovoa/AndroidStudioProjects/garage-flow`
 **Escopo:** implementar o que falta da spec `004-fase-3-corporativa`, incluindo reprovisionamento AWS pago quando autorizado.
 
 > **Interpretação da orientação “ainda que com custos”**: o responsável aceita custo AWS/Datadog para concluir a fase. Isso **não** elimina os pontos de confirmação antes de `terraform apply`, destruição, remoção de recursos, alteração de proteções, convite de colaboradores ou publicação de vídeo. A cada checkpoint, apresentar custo/risco/plano e aguardar confirmação objetiva.
