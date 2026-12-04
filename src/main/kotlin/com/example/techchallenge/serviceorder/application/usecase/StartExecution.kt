@@ -4,7 +4,9 @@ import com.example.techchallenge.inventory.domain.model.InventoryMovement
 import com.example.techchallenge.inventory.domain.model.MovementType
 import com.example.techchallenge.inventory.domain.repository.InventoryRepository
 import com.example.techchallenge.serviceorder.application.ServiceOrderAuditLogger
+import com.example.techchallenge.serviceorder.application.lifecycleTransitioned
 import com.example.techchallenge.serviceorder.application.port.ServiceOrderRepository
+import com.example.techchallenge.serviceorder.application.port.ServiceOrderTelemetry
 import com.example.techchallenge.serviceorder.domain.model.ItemSourceType
 import com.example.techchallenge.serviceorder.domain.model.QuotationState
 import com.example.techchallenge.serviceorder.domain.model.ServiceOrderLifecycle
@@ -24,6 +26,7 @@ class StartExecution(
     private val inventory: InventoryRepository,
     private val clock: ClockProvider,
     private val audit: ServiceOrderAuditLogger,
+    private val telemetry: ServiceOrderTelemetry,
 ) {
     @Transactional
     fun execute(id: ServiceOrderId, actorId: AdministratorId): com.example.techchallenge.serviceorder.domain.model.ServiceOrder {
@@ -58,6 +61,8 @@ class StartExecution(
         val updatedOrder = order.startExecution(stockLines.map { it.id }.toSet(), now, actorId.value.toString())
         audit.inventoryConsumed(id, stockLines.size)
         audit.lifecycle(id, order.status, updatedOrder.status)
-        return orders.save(updatedOrder)
+        val saved = orders.save(updatedOrder)
+        telemetry.lifecycleTransitioned(saved)
+        return saved
     }
 }

@@ -1,0 +1,848 @@
+{
+  "title": "Garage Flow — Operação",
+  "description": "Dashboard operacional do workload Garage Flow. Fonte versionada em observability/datadog; não contém credenciais nem identificadores de entidades. Use os filtros env/service/version antes de interpretar os sinais.",
+  "layout_type": "ordered",
+  "reflow_type": "auto",
+  "default_timeframe": {
+    "type": "live",
+    "unit": "day",
+    "value": 1
+  },
+  "notify_list": [],
+  "tags": [],
+  "template_variables": [
+    {
+      "name": "env",
+      "prefix": "env",
+      "default": "homologacao",
+      "available_values": [
+        "local",
+        "ci",
+        "homologacao",
+        "producao"
+      ]
+    },
+    {
+      "name": "service",
+      "prefix": "service",
+      "default": "garage-flow"
+    },
+    {
+      "name": "version",
+      "prefix": "version",
+      "default": "*"
+    }
+  ],
+  "widgets": [
+    {
+      "definition": {
+        "type": "note",
+        "content": "## Escopo e pendências conhecidas\n\nPainel operacional do backend `garage-flow`. Selecione `env`, `service` e `version` no topo. Os painéis de RDS, API Gateway e Lambda ficam sem dados até que a integração AWS-Datadog manual seja autorizada e configurada; essa ausência é uma pendência documentada em `infra/README.md`, não uma falha silenciosa do dashboard.\n\nAs latências p50/p95 usam distribuições derivadas dos buckets Prometheus habilitados na aplicação. Elas são adequadas à validação operacional, mas têm precisão limitada pelos limites dos buckets.",
+        "background_color": "yellow",
+        "font_size": "14",
+        "text_align": "left",
+        "vertical_align": "top",
+        "show_tick": false,
+        "tick_edge": "left",
+        "tick_pos": "50%"
+      }
+    },
+    {
+      "definition": {
+        "type": "note",
+        "content": "## API — tráfego, erros e latência",
+        "background_color": "blue",
+        "font_size": "14",
+        "text_align": "left",
+        "vertical_align": "top",
+        "show_tick": false,
+        "tick_edge": "left",
+        "tick_pos": "50%"
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "API — requisições/s por rota",
+        "title_size": "16",
+        "title_align": "left",
+        "show_legend": true,
+        "legend_layout": "auto",
+        "legend_columns": [
+          "avg",
+          "min",
+          "max",
+          "value"
+        ],
+        "requests": [
+          {
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "query1",
+                "query": "count:garage_flow.http_server_requests_seconds{service:$service,env:$env,version:$version} by {uri}.as_rate()"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "query1",
+                "alias": "req/s"
+              }
+            ],
+            "display_type": "line",
+            "style": {
+              "palette": "dog_classic",
+              "line_type": "solid",
+              "line_width": "normal"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "API — taxa de erros 5xx por rota (%)",
+        "title_size": "16",
+        "title_align": "left",
+        "show_legend": true,
+        "legend_layout": "auto",
+        "legend_columns": [
+          "avg",
+          "min",
+          "max",
+          "value"
+        ],
+        "requests": [
+          {
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "errors",
+                "query": "count:garage_flow.http_server_requests_seconds{service:$service,env:$env,version:$version,outcome:SERVER_ERROR} by {uri}.as_count()"
+              },
+              {
+                "data_source": "metrics",
+                "name": "total",
+                "query": "count:garage_flow.http_server_requests_seconds{service:$service,env:$env,version:$version} by {uri}.as_count()"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "100 * errors / total",
+                "alias": "% 5xx"
+              }
+            ],
+            "display_type": "line",
+            "style": {
+              "palette": "dog_classic",
+              "line_type": "solid",
+              "line_width": "normal"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "API — latência p50/p95 por rota (s)",
+        "title_size": "16",
+        "title_align": "left",
+        "show_legend": true,
+        "legend_layout": "auto",
+        "legend_columns": [
+          "avg",
+          "min",
+          "max",
+          "value"
+        ],
+        "requests": [
+          {
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "p50",
+                "query": "p50:garage_flow.http_server_requests_seconds{service:$service,env:$env,version:$version} by {uri}"
+              },
+              {
+                "data_source": "metrics",
+                "name": "p95",
+                "query": "p95:garage_flow.http_server_requests_seconds{service:$service,env:$env,version:$version} by {uri}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "p50",
+                "alias": "p50"
+              },
+              {
+                "formula": "p95",
+                "alias": "p95"
+              }
+            ],
+            "display_type": "line",
+            "style": {
+              "palette": "dog_classic",
+              "line_type": "solid",
+              "line_width": "normal"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "note",
+        "content": "## Saúde do workload — pods, readiness, uptime e restarts",
+        "background_color": "blue",
+        "font_size": "14",
+        "text_align": "left",
+        "vertical_align": "top",
+        "show_tick": false,
+        "tick_edge": "left",
+        "tick_pos": "50%"
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "Pods prontos do backend",
+        "title_size": "16",
+        "title_align": "left",
+        "show_legend": true,
+        "legend_layout": "auto",
+        "legend_columns": [
+          "avg",
+          "min",
+          "max",
+          "value"
+        ],
+        "requests": [
+          {
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "query1",
+                "query": "sum:kubernetes_state.pod.ready{service:$service,env:$env,version:$version,condition:true}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "query1",
+                "alias": "pods ready"
+              }
+            ],
+            "display_type": "line",
+            "style": {
+              "palette": "dog_classic",
+              "line_type": "solid",
+              "line_width": "normal"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "Uptime do processo (s)",
+        "title_size": "16",
+        "title_align": "left",
+        "show_legend": true,
+        "legend_layout": "auto",
+        "legend_columns": [
+          "avg",
+          "min",
+          "max",
+          "value"
+        ],
+        "requests": [
+          {
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "query1",
+                "query": "avg:garage_flow.process_uptime_seconds{service:$service,env:$env,version:$version}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "query1",
+                "alias": "uptime"
+              }
+            ],
+            "display_type": "line",
+            "style": {
+              "palette": "dog_classic",
+              "line_type": "solid",
+              "line_width": "normal"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "Restarts acumulados por pod",
+        "title_size": "16",
+        "title_align": "left",
+        "show_legend": true,
+        "legend_layout": "auto",
+        "legend_columns": [
+          "avg",
+          "min",
+          "max",
+          "value"
+        ],
+        "requests": [
+          {
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "query1",
+                "query": "sum:kubernetes.containers.restarts{service:$service,env:$env,version:$version,kube_container_name:backend} by {pod_name}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "query1",
+                "alias": "restarts acumulados"
+              }
+            ],
+            "display_type": "line",
+            "style": {
+              "palette": "dog_classic",
+              "line_type": "solid",
+              "line_width": "normal"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "note",
+        "content": "## Capacidade — uso versus requests/limits e comportamento do HPA",
+        "background_color": "blue",
+        "font_size": "14",
+        "text_align": "left",
+        "vertical_align": "top",
+        "show_tick": false,
+        "tick_edge": "left",
+        "tick_pos": "50%"
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "CPU — uso/request/limit por pod (%)",
+        "title_size": "16",
+        "title_align": "left",
+        "show_legend": true,
+        "legend_layout": "auto",
+        "legend_columns": [
+          "avg",
+          "min",
+          "max",
+          "value"
+        ],
+        "requests": [
+          {
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "usage",
+                "query": "sum:kubernetes.cpu.usage.total{service:$service,env:$env,version:$version,kube_container_name:backend} by {pod_name}"
+              },
+              {
+                "data_source": "metrics",
+                "name": "request",
+                "query": "sum:kubernetes.cpu.requests{service:$service,env:$env,version:$version,kube_container_name:backend} by {pod_name}"
+              },
+              {
+                "data_source": "metrics",
+                "name": "cpu_limit",
+                "query": "sum:kubernetes.cpu.limits{service:$service,env:$env,version:$version,kube_container_name:backend} by {pod_name}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "(usage / 1000000000) / request * 100",
+                "alias": "% do request"
+              },
+              {
+                "formula": "(usage / 1000000000) / cpu_limit * 100",
+                "alias": "% do limit"
+              }
+            ],
+            "display_type": "line",
+            "style": {
+              "palette": "dog_classic",
+              "line_type": "solid",
+              "line_width": "normal"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "Memória — uso/request/limit por pod (%)",
+        "title_size": "16",
+        "title_align": "left",
+        "show_legend": true,
+        "legend_layout": "auto",
+        "legend_columns": [
+          "avg",
+          "min",
+          "max",
+          "value"
+        ],
+        "requests": [
+          {
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "usage",
+                "query": "sum:kubernetes.memory.usage{service:$service,env:$env,version:$version,kube_container_name:backend} by {pod_name}"
+              },
+              {
+                "data_source": "metrics",
+                "name": "request",
+                "query": "sum:kubernetes.memory.requests{service:$service,env:$env,version:$version,kube_container_name:backend} by {pod_name}"
+              },
+              {
+                "data_source": "metrics",
+                "name": "memory_limit",
+                "query": "sum:kubernetes.memory.limits{service:$service,env:$env,version:$version,kube_container_name:backend} by {pod_name}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "usage / request * 100",
+                "alias": "% do request"
+              },
+              {
+                "formula": "usage / memory_limit * 100",
+                "alias": "% do limit"
+              }
+            ],
+            "display_type": "line",
+            "style": {
+              "palette": "dog_classic",
+              "line_type": "solid",
+              "line_width": "normal"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "HPA — réplicas atuais/desejadas/mínimas/máximas",
+        "title_size": "16",
+        "title_align": "left",
+        "show_legend": true,
+        "legend_layout": "auto",
+        "legend_columns": [
+          "avg",
+          "min",
+          "max",
+          "value"
+        ],
+        "requests": [
+          {
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "current",
+                "query": "avg:kubernetes_state.hpa.current_replicas{service:$service,env:$env,version:$version,horizontalpodautoscaler:garage-flow}"
+              },
+              {
+                "data_source": "metrics",
+                "name": "desired",
+                "query": "avg:kubernetes_state.hpa.desired_replicas{service:$service,env:$env,version:$version,horizontalpodautoscaler:garage-flow}"
+              },
+              {
+                "data_source": "metrics",
+                "name": "minimum",
+                "query": "avg:kubernetes_state.hpa.min_replicas{service:$service,env:$env,version:$version,horizontalpodautoscaler:garage-flow}"
+              },
+              {
+                "data_source": "metrics",
+                "name": "maximum",
+                "query": "avg:kubernetes_state.hpa.max_replicas{service:$service,env:$env,version:$version,horizontalpodautoscaler:garage-flow}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "current",
+                "alias": "atuais"
+              },
+              {
+                "formula": "desired",
+                "alias": "desejadas"
+              },
+              {
+                "formula": "minimum",
+                "alias": "mínimas"
+              },
+              {
+                "formula": "maximum",
+                "alias": "máximas"
+              }
+            ],
+            "display_type": "line",
+            "style": {
+              "palette": "dog_classic",
+              "line_type": "solid",
+              "line_width": "normal"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "note",
+        "content": "## AWS gerenciada — pendente até integração autorizada\n\nAs consultas abaixo são intencionalmente mantidas para evidenciar a lacuna enquanto a integração AWS-Datadog estiver fora do MVP Terraform. Sem a integração manual autorizada, a ausência de dados é esperada. Recursos AWS são identificados pelo nome/tag do recurso e não herdam necessariamente `env/service/version` da aplicação.",
+        "background_color": "orange",
+        "font_size": "14",
+        "text_align": "left",
+        "vertical_align": "top",
+        "show_tick": false,
+        "tick_edge": "left",
+        "tick_pos": "50%"
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "RDS — CPU (%)",
+        "title_size": "16",
+        "title_align": "left",
+        "show_legend": true,
+        "legend_layout": "auto",
+        "legend_columns": [
+          "avg",
+          "min",
+          "max",
+          "value"
+        ],
+        "requests": [
+          {
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "query1",
+                "query": "avg:aws.rds.cpuutilization{dbinstanceidentifier:garage-flow-postgres}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "query1",
+                "alias": "cpu %"
+              }
+            ],
+            "display_type": "line",
+            "style": {
+              "palette": "dog_classic",
+              "line_type": "solid",
+              "line_width": "normal"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "RDS — conexões",
+        "title_size": "16",
+        "title_align": "left",
+        "show_legend": true,
+        "legend_layout": "auto",
+        "legend_columns": [
+          "avg",
+          "min",
+          "max",
+          "value"
+        ],
+        "requests": [
+          {
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "query1",
+                "query": "avg:aws.rds.database_connections{dbinstanceidentifier:garage-flow-postgres}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "query1",
+                "alias": "conexões"
+              }
+            ],
+            "display_type": "line",
+            "style": {
+              "palette": "dog_classic",
+              "line_type": "solid",
+              "line_width": "normal"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "RDS — memória/armazenamento livre (bytes)",
+        "title_size": "16",
+        "title_align": "left",
+        "show_legend": true,
+        "legend_layout": "auto",
+        "legend_columns": [
+          "avg",
+          "min",
+          "max",
+          "value"
+        ],
+        "requests": [
+          {
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "memory",
+                "query": "avg:aws.rds.freeable_memory{dbinstanceidentifier:garage-flow-postgres}"
+              },
+              {
+                "data_source": "metrics",
+                "name": "storage",
+                "query": "avg:aws.rds.free_storage_space{dbinstanceidentifier:garage-flow-postgres}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "memory",
+                "alias": "memória livre"
+              },
+              {
+                "formula": "storage",
+                "alias": "armazenamento livre"
+              }
+            ],
+            "display_type": "line",
+            "style": {
+              "palette": "dog_classic",
+              "line_type": "solid",
+              "line_width": "normal"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "API Gateway — requisições e 5xx",
+        "title_size": "16",
+        "title_align": "left",
+        "show_legend": true,
+        "legend_layout": "auto",
+        "legend_columns": [
+          "avg",
+          "min",
+          "max",
+          "value"
+        ],
+        "requests": [
+          {
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "requests",
+                "query": "sum:aws.apigateway.count{apiname:garage-flow-api}.as_count()"
+              },
+              {
+                "data_source": "metrics",
+                "name": "errors",
+                "query": "sum:aws.apigateway.5xx{apiname:garage-flow-api}.as_count()"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "requests",
+                "alias": "requisições"
+              },
+              {
+                "formula": "errors",
+                "alias": "5xx"
+              }
+            ],
+            "display_type": "line",
+            "style": {
+              "palette": "dog_classic",
+              "line_type": "solid",
+              "line_width": "normal"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "API Gateway — latência total (ms)",
+        "title_size": "16",
+        "title_align": "left",
+        "show_legend": true,
+        "legend_layout": "auto",
+        "legend_columns": [
+          "avg",
+          "min",
+          "max",
+          "value"
+        ],
+        "requests": [
+          {
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "query1",
+                "query": "avg:aws.apigateway.latency{apiname:garage-flow-api}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "query1",
+                "alias": "latência"
+              }
+            ],
+            "display_type": "line",
+            "style": {
+              "palette": "dog_classic",
+              "line_type": "solid",
+              "line_width": "normal"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "Lambda authorizer — invocações e erros",
+        "title_size": "16",
+        "title_align": "left",
+        "show_legend": true,
+        "legend_layout": "auto",
+        "legend_columns": [
+          "avg",
+          "min",
+          "max",
+          "value"
+        ],
+        "requests": [
+          {
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "invocations",
+                "query": "sum:aws.lambda.invocations{functionname:garage-flow-authorizer}.as_count()"
+              },
+              {
+                "data_source": "metrics",
+                "name": "errors",
+                "query": "sum:aws.lambda.errors{functionname:garage-flow-authorizer}.as_count()"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "invocations",
+                "alias": "invocações"
+              },
+              {
+                "formula": "errors",
+                "alias": "erros"
+              }
+            ],
+            "display_type": "line",
+            "style": {
+              "palette": "dog_classic",
+              "line_type": "solid",
+              "line_width": "normal"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "Lambda authorizer — duração (ms)",
+        "title_size": "16",
+        "title_align": "left",
+        "show_legend": true,
+        "legend_layout": "auto",
+        "legend_columns": [
+          "avg",
+          "min",
+          "max",
+          "value"
+        ],
+        "requests": [
+          {
+            "response_format": "timeseries",
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "avg",
+                "query": "avg:aws.lambda.duration{functionname:garage-flow-authorizer}"
+              },
+              {
+                "data_source": "metrics",
+                "name": "max",
+                "query": "max:aws.lambda.duration{functionname:garage-flow-authorizer}"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "avg",
+                "alias": "média"
+              },
+              {
+                "formula": "max",
+                "alias": "máxima"
+              }
+            ],
+            "display_type": "line",
+            "style": {
+              "palette": "dog_classic",
+              "line_type": "solid",
+              "line_width": "normal"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
