@@ -1,268 +1,309 @@
 # Handoff de implementação — fase 3 corporativa do Garage Flow
 
-**Data:** 2026-12-04
-**Workspace autorizado:** `/Users/yasminramosnovoa/AndroidStudioProjects/garage-flow`
-**Escopo:** implementar o que falta da spec `004-fase-3-corporativa`, incluindo reprovisionamento AWS pago quando autorizado.
+**Data da atualização:** 2026-12-04, após integração da autorização por dono
+**Workspace autorizado principal:** `/Users/yasminramosnovoa/AndroidStudioProjects/garage-flow`
+**Workspaces irmãos autorizados:**
 
-> **Interpretação da orientação “ainda que com custos”**: o responsável aceita custo AWS/Datadog para concluir a fase. Isso **não** elimina os pontos de confirmação antes de `terraform apply`, destruição, remoção de recursos, alteração de proteções, convite de colaboradores ou publicação de vídeo. A cada checkpoint, apresentar custo/risco/plano e aguardar confirmação objetiva.
+- `/Users/yasminramosnovoa/AndroidStudioProjects/garage-flow-auth-lambda`
+- `/Users/yasminramosnovoa/AndroidStudioProjects/garage-flow-infra-kubernetes`
+- `/Users/yasminramosnovoa/AndroidStudioProjects/garage-flow-infra-database`
 
-## 0. Atualização de execução da Onda 0 — 2026-12-04
+**Escopo:** continuar a spec `004-fase-3-corporativa`, incluindo reprovisionamento AWS somente após checkpoint explícito.
 
-- PR #35 (`feature/fase3-observabilidade-datadog` → `develop`) foi aberto, passou nos checks `build`/`branch-policy` e foi integrado em 2026-12-04; jobs AWS/deploy ficaram skipped porque a base era `develop`.
-- A branch local de trabalho `feature/fase3-corporativa` foi criada a partir da `develop` atualizada.
-- A verificação de backup foi concluída sem baixar state: não há backup local aproveitável e o bucket antigo não pôde ser lido pela identidade AWS atualmente disponível. Detalhes em `docs/operations/terraform-state-backup-inventory.md`.
-- A estratégia foi formalmente alterada para reprovisionamento greenfield em RFC-003 e ADR-005; T004 foi encerrada como decisão documentada, não como backup executado.
-- T054–T058 permanecem abertas porque a validação de observabilidade foi em kind local e precisa ser repetida em EKS/AWS real.
+> **Regra permanente de checkpoint:** a aceitação de custos AWS/Datadog não elimina confirmação antes de login AWS, criação de projeto, alteração de billing/spend limit, `terraform apply/destroy`, deploy, alteração de proteções/colaboradores, push/PR/merge ou publicação de vídeo. Antes de cada ação externa, apresentar plano/custo/risco e aguardar confirmação objetiva.
 
-## 1. Estado verificado no handoff original
+## 1. Estado estável verificado agora
 
-> Esta seção descreve o ponto de partida anterior à execução da Onda 0. O item sobre ausência de PR foi superado pela integração da PR #35 registrada acima.
+Antes deste handoff, os quatro repositórios estavam em `develop`, sincronizados com `origin/develop` e sem alterações locais de implementação pendentes. Este arquivo foi atualizado depois dessa verificação em branch documental local.
 
-### Spec 003 — observabilidade/Datadog
+### Repositório principal `garage-flow`
 
-- Está concluída no recorte validado: `T001`–`T051` marcadas.
-- Commit final publicado: `6d593c9 docs: concluir validacao final da observabilidade` na branch `feature/fase3-observabilidade-datadog`.
-- **Não há PR aberto** dessa branch no momento da verificação. Primeiro passo de higiene: abrir PR para `develop`, revisar e integrar conforme GitFlow.
-- A validação foi em kind local, não EKS. Para a fase corporativa, observabilidade precisa ser revalidada no EKS real.
+PRs recentes integradas em `develop`:
 
-### Repositórios GitHub
+- **#35** — observabilidade/Datadog da spec 003;
+- **#36** — reconciliação greenfield da fase corporativa;
+- **#37** — evidências de governança dos repositórios;
+- **#38** — convenção central de tags e evidências de autenticação CPF;
+- **#39** — autorização de ordens do cliente por dono.
 
-Os quatro repositórios existem e são públicos:
+Merge atual relevante: `78dd728` — `Merge pull request #39 from IagoNovoaAntunes2001/feature/fase3-customer-owner-auth`.
 
-- `garage-flow`
-- `garage-flow-auth-lambda`
-- `garage-flow-infra-kubernetes`
-- `garage-flow-infra-database`
+### Repositório `garage-flow-auth-lambda`
 
-Nos três repositórios novos, `main` e `develop` existem, mas estavam **sem proteção** na leitura de 2026-12-04. No repositório `garage-flow`, `main` e `develop` estão protegidas com checks `build` e `branch-policy`, enforce admins e sem force push.
+- PR #1 integrou skeleton inicial.
+- **PR #2** integrou autenticação local de cliente por CPF, merge `2f84794`.
+- **PR #3** integrou defaults da convenção de tags, merge `e7b893b`.
 
-A presença de `soat-architecture` não pôde ser confirmada pela leitura disponível; tratar como pendente até evidência explícita.
+### Repositórios de infraestrutura
 
-### AWS/Terraform
+- `garage-flow-infra-database`: PR #1 integrou skeleton; PR #2 integrou tags, merge `5791cc4`.
+- `garage-flow-infra-kubernetes`: PR #1 integrou skeleton; PR #2 integrou tags, merge `1d3b59f`.
 
-- A infraestrutura AWS original foi removida por custo. Portanto, o plano antigo de “migrar state de recursos existentes” **não pode ser assumido**.
-- Antes de qualquer implementação cloud, verificar se existe backup externo do Terraform state da fase 2. Se existir, usar como referência/auditoria; se não existir, registrar a decisão de reprovisionamento greenfield.
-- Não executar `aws login`, criar projeto, provisionar recursos nem alterar billing sem confirmação no momento da execução.
-- Confirmar no AWS Settings: projeto, plano FREE/PAID, spend limit, região selecionada e quem é owner. Recursos regionais devem ficar na região atribuída ao projeto.
+### Governança GitHub
 
-## 2. Pendências reais da spec 004
+- `main` e `develop` estão protegidas nos três novos repositórios, espelhando o modelo do principal:
+  - checks obrigatórios `build` e `branch-policy`;
+  - strict status checks;
+  - enforce admins;
+  - sem force push;
+  - sem branch deletion;
+  - revisão de PR configurada, atualmente com zero aprovações obrigatórias.
+- `soat-architecture` recebeu convites com permissão `push`/`write`, mas **não há confirmação de aceite**. Continuar tratando como pendente até evidência explícita em `docs/operations/repository-access.md`.
 
-A spec 004 tinha 72 tarefas abertas e 9 concluídas na leitura inicial. Há uma inconsistência planejada: T055–T058 de observabilidade podem estar parcialmente satisfeitas pela spec 003, mas continuam abertas porque a validação corporativa final em EKS ainda não existe. Reconciliar essas marcações no início da implementação, sem apagar a lacuna AWS/EKS.
+## 2. Estado da spec 004
 
-Principais blocos abertos:
+Última contagem validada: **81 tasks totais, 25 concluídas, 56 abertas**.
 
-1. backup/inventário de state ou decisão formal de greenfield;
-2. proteção de branches, colaborador `soat-architecture`, skeletons CI/CD e convenção de tags;
-3. autenticação CPF por function serverless e autorização por dono;
-4. separação real de Terraform/repos, CI/CD por ambiente e deploy automatizado;
-5. infraestrutura reproduzível com API Gateway, Lambda, RDS e Kubernetes;
-6. observabilidade corporativa no ambiente real;
-7. notificações serverless;
-8. diagramas, RFCs, ADRs, modelo relacional, READMEs, vídeo e PDF;
-9. validação final de custos e desligamento/retenção conscientes.
+Concluídas recentemente:
 
-## 3. Estratégia recomendada
+- T013 — convenção única de tags/nomes;
+- T014–T020 — contrato, validação CPF, lookup, acesso mínimo, JWT e testes da function;
+- T023 — validação CUSTOMER na camada da aplicação;
+- T024 — autorização por dono;
+- T026 — testes de acesso autenticado, acesso cruzado, token expirado/inválido e regressão ADMIN;
+- T029 — inventário documental greenfield inicial dos repositórios de infraestrutura.
 
-### Princípio central
+Não marcar como concluídas apenas porque há código local ou testes locais:
 
-Como a infra antiga foi removida, priorizar **reprovisionamento limpo e reproduzível**, não migração cega de state. Tentar recuperar/inventariar state apenas para auditoria e para evitar conflitos de nomes/recursos. Não preservar duplicação entre repositórios nem entre states.
+- T021/T022 — Terraform real da Lambda e rota/integração no API Gateway ainda não existem;
+- T025 — compatibilidade/migração dos tokens opacos de tracking/aprovação ainda não foi documentada;
+- T027 — validação em homologação não ocorreu;
+- T028 — threat model final ainda precisa de atualização com as decisões implementadas;
+- T054–T058 — observabilidade ainda não foi validada em EKS/AWS real.
 
-### Ordem de execução em ondas
+## 3. Implementações já validadas
 
-#### Onda 0 — Higiene Git e reconciliação documental, sem custo
+### Autenticação CPF na function
 
-1. Abrir PR de `feature/fase3-observabilidade-datadog` para `develop` e integrar após checks/revisão.
-2. Criar nova branch de trabalho a partir de `develop`, por exemplo `feature/fase3-corporativa`.
-3. Reconciliar `specs/004-fase-3-corporativa/tasks.md`:
-   - marcar o que já estiver objetivamente completo;
-   - manter abertas as partes que dependem de EKS/AWS real;
-   - registrar que a ausência da infra antiga altera a estratégia de migração.
-4. Verificar existência de backup do Terraform state fora do repositório. Não copiar state nem segredos para o repo.
-5. Atualizar RFC/ADR de migração para refletir greenfield/reprovisionamento quando aplicável.
+Em `garage-flow-auth-lambda`:
 
-**Saída:** base Git limpa, spec 004 consistente e decisão documentada sobre state.
+- validação estrita de CPF antes de qualquer dependência externa;
+- lookup read-only parametrizado por documento normalizado;
+- clientes inexistentes/inativos/CPF inválido recebem rejeição genérica anti-enumeração;
+- JWT CUSTOMER HS256 com `sub` igual ao UUID técnico do cliente, sem CPF;
+- issuer/audience próprios, TTL curto e validação de claims;
+- wiring lazy para Secrets Manager/PostgreSQL;
+- empacotamento zip incluindo `pg8000`;
+- 16 testes unitários passaram localmente antes da publicação;
+- nenhum acesso real a AWS/banco foi executado.
 
-#### Onda 1 — Governança dos quatro repositórios, sem custo AWS
+### Autorização por dono na aplicação
 
-Tarefas principais: T004–T013, T040–T043.
+Em `garage-flow`:
 
-1. Configurar proteção de `main` e `develop` nos três novos repositórios:
-   - PR obrigatório;
-   - checks exigidos;
-   - sem push direto;
-   - sem force push/deletion;
-   - enforce admins.
-2. Confirmar/adicionar `soat-architecture` nos quatro repositórios e registrar evidência sem expor dados sensíveis.
-3. Criar skeletons de CI/CD nos três novos repos:
-   - auth-lambda: lint/test/build/plan;
-   - infra-kubernetes: fmt/validate/plan;
-   - infra-database: fmt/validate/plan.
-4. Definir convenção de tags: `project=garage-flow`, `env=homologacao|producao`, `owner`, `cost-center` quando suportado.
-5. Configurar environments GitHub `homologacao` e `producao`, secrets/variables somente por nome no documento.
-6. Validar que push direto é bloqueado e PRs acionam checks.
+- `JwtService` agora valida separadamente tokens ADMIN e CUSTOMER;
+- CUSTOMER exige secret próprio configurável, issuer, audience, role `CUSTOMER` e `sub` UUID;
+- novas rotas:
+  - `GET /api/v1/customer/service-orders`
+  - `GET /api/v1/customer/service-orders/{serviceOrderId}`
+- consulta/detalhe filtram pelo UUID do cliente no subject;
+- acesso cruzado retorna 404 sem confirmar existência;
+- snapshot OpenAPI atualizado em `docs/api/openapi.json`;
+- suíte completa `./gradlew test` passou localmente antes do merge da PR #39.
 
-**Checkpoint externo:** alterar proteções/colaboradores exige confirmação imediata, mesmo sendo sem custo.
+Configuração nova da aplicação:
 
-#### Onda 2 — Contratos, skeletons e implementação local, sem custo AWS
+- `JWT_CUSTOMER_ISSUER`, default `garage-flow-customer`;
+- `JWT_CUSTOMER_AUDIENCE`, default `garage-flow-api`;
+- `JWT_CUSTOMER_SECRET`, sem default e fail-closed quando ausente.
 
-Tarefas principais: T014–T021, T024–T026, T059–T068, T075/T077/T078 iniciais.
+Isso ainda precisa ser refletido em Secrets Manager/Kubernetes/Terraform na implementação cloud.
 
-1. Fechar contrato OpenAPI do login CPF.
-2. Implementar validação de CPF, lookup de cliente e emissão JWT com testes locais/fakes.
-3. Implementar autorização por dono na aplicação e testes de acesso cruzado.
-4. Definir compatibilidade dos tokens de tracking/aprovação atuais.
-5. Criar skeleton real do repositório `garage-flow-auth-lambda` com empacotamento e testes.
-6. Desenhar notificações serverless e implementar/testar a function localmente.
-7. Criar diagramas, RFCs, ADRs, modelo relacional e documentação que não dependem de deploy.
+### Convenção de tags
 
-**Saída:** código e contratos prontos para deploy, com testes locais passando.
+Documento central: `docs/architecture/phase-3-tagging.md`.
 
-#### Onda 3 — Fundação AWS paga: banco e plataforma
+Valores aprovados:
 
-Tarefas principais: T029–T039, T045–T052.
+- `project=garage-flow`
+- `env=homologacao|producao|shared`
+- `owner=garage-flow-team`
+- `cost-center=fiap-soat`
+- `service` conforme repositório/componente
 
-Antes de começar:
+Não colocar CPF, segredo, token, e-mail de alerta ou dado sensível em tags/nomes/logs.
 
-1. Confirmar explicitamente: projeto AWS, plano FREE/PAID, spend limit, região, estimativa de custo, janela de uso e critério de desligamento.
-2. Confirmar se haverá um único cluster/RDS físico compartilhado por homolog/prod — decisão já aceita em princípio, mas revalidar porque aumenta risco operacional.
-3. Criar backends/state separados por repositório/ambiente, com versionamento e bloqueio adequados. Não copiar segredos para state legível.
-4. Provisionar primeiro `garage-flow-infra-database` em homologação:
-   - VPC/dependências mínimas conforme contrato;
-   - RDS privado;
-   - secrets e security groups mínimos;
-   - backup/retenção definidos.
-5. Provisionar `garage-flow-infra-kubernetes`:
-   - VPC/EKS/ECR;
-   - API Gateway/NLB/VPC Link;
-   - roles/pipelines;
-   - Karpenter somente se necessário e autorizado.
-6. Validar `terraform plan` de cada repo sem destroy/recreate inesperado antes de qualquer apply posterior.
-7. Configurar pipelines `develop`→homologação e `main`→produção com aprovação quando fizer sentido.
+## 4. Decisão AWS/Terraform
 
-**Checkpoints obrigatórios:** antes de cada `terraform apply`; antes de ampliar nós/instâncias; antes de criar produção; antes de qualquer destroy.
+A estratégia formal é **greenfield reprovisioning**, não migração/`state mv`.
 
-#### Onda 4 — Deploy da aplicação e autenticação CPF em homologação
+Evidências e documentos:
 
-Tarefas principais: T021–T028, T039, T052.
+- `docs/operations/terraform-state-backup-inventory.md`
+- `docs/architecture/rfc/003-separacao-repositorios-reprovisionamento.md`
+- `docs/architecture/adr/005-separacao-multirepo-greenfield.md`
+- `infra/README.md`
 
-1. Publicar imagem da aplicação no ECR e implantar no namespace de homologação.
-2. Implantar Lambda de autenticação e integrar endpoint público no API Gateway.
-3. Evoluir Lambda authorizer para aceitar CUSTOMER conforme rota.
-4. Validar cenários:
-   - CPF válido/ativo recebe JWT;
-   - CPF inválido/inexistente/inativo não recebe;
-   - token expirado/inválido falha;
-   - cliente não acessa dados de outro cliente;
-   - regressão ADMIN.
-5. Validar abertura de OS end-to-end.
-6. Confirmar logs/metrics sem CPF completo.
+Fatos verificados:
 
-#### Onda 5 — Notificações serverless em homologação
+- `~/.garage-flow-state-backups` existe, mas estava vazio;
+- não houve leitura bem-sucedida do bucket/state antigo pela identidade atual;
+- nenhum state antigo foi baixado;
+- não foram encontrados recursos Garage Flow EKS/RDS/EC2/ECR utilizáveis na leitura anterior em `us-east-2`;
+- recursos DossiVerde existentes foram apenas identificados e não devem ser tocados.
 
-Tarefas principais: T075–T081.
+Antes de qualquer ação AWS:
 
-1. Provisionar fila/barramento, DLQ, permissões mínimas e serviço de email gerenciado.
-2. Adaptar aplicação para publicar eventos mantendo outbox/confiabilidade na transição.
-3. Implantar function consumidora e templates.
-4. Validar mudança de status → evento → function → email em caixa de teste.
-5. Validar falha/DLQ/reprocessamento.
-6. Documentar rollback e custos.
+1. Confirmar no AWS Settings o projeto, owner, plano FREE/PAID, spend limit e a **selected Region**. Não assumir `us-east-2` sem confirmação atual.
+2. Se o plano for FREE/PAID, verificar a lista de serviços suportados antes de propor EKS/RDS/API Gateway/Lambda.
+3. Montar estimativa com preços atuais da selected Region; não inventar números.
+4. Confirmar backend/state keys por repositório/ambiente e ownership de recursos compartilhados.
+5. Confirmar se homologação/produção continuarão compartilhando RDS/EKS físicos, com isolamento lógico demonstrável.
+6. Apresentar checkpoint com custo/risco/rollback antes de login, apply ou criação de qualquer recurso.
 
-#### Onda 6 — Observabilidade corporativa no EKS real
+## 5. Próxima ordem recomendada
 
-Tarefas principais: T054–T058 da spec 004 e lacunas finais da spec 003.
+### Passo imediato sem custo AWS
 
-1. Instalar Datadog Agent/Cluster Agent no EKS usando os artefatos já validados, com revisão de `tlsVerify` e demais diferenças kind/EKS.
-2. Recriar/adaptar métricas, logs, traces, dashboards e monitores para `env=homologacao` real.
-3. Validar HPA/CPU/memória/restarts com pelo menos um cenário controlado seguro.
-4. Revalidar ausência de dados sensíveis e custos/cardinalidade.
-5. Medir performance com Agent/tracer no cluster real e registrar evidência.
-6. Atualizar runbooks e procedimento de desativação.
+1. **T025** — criar `docs/security/customer-token-migration.md`:
+   - documentar convivência dos tokens opacos de tracking/aprovação com JWT CUSTOMER;
+   - não quebrar links já emitidos;
+   - definir se JWT vira primeira barreira e token opaco continua como prova de posse do link;
+   - documentar revogação/expiração/limitações e critério de migração.
+2. **T028 parcial** — atualizar threat model com o que já foi implementado, sem declarar validação cloud.
+3. Revisar contratos em `docs/architecture/phase-3-repo-contracts.md` antes do Terraform real.
 
-#### Onda 7 — Produção, evidências e entrega
+### Depois, ainda sem apply
 
-Tarefas principais: T044, T059–T074.
+4. **T021** — implementar Terraform real de `garage-flow-auth-lambda:infra/`:
+   - Lambda, log group com retenção, role mínima, secret references, VPC somente se necessária;
+   - empacotamento reproduzível;
+   - outputs necessários para API Gateway;
+   - docs de rollback.
+5. **T022** — implementar contrato/Terraform da rota pública de autenticação no API Gateway em `garage-flow-infra-kubernetes`, mantendo separação de ownership e consumindo outputs/state remoto read-only.
+6. Atualizar testes/plans locais e só então pedir checkpoint de publicação.
 
-1. Repetir deploy em produção somente depois de homologação estável.
-2. Validar deploy automático com mudança pequena/reversível em cada repositório.
-3. Revisar checklist do enunciado nos quatro repositórios.
-4. Confirmar `soat-architecture` novamente e registrar evidência final.
-5. Gravar vídeo de até 15 minutos cobrindo:
-   - autenticação CPF;
-   - pipelines;
-   - deploy;
-   - APIs protegidas;
-   - dashboard;
-   - logs;
-   - traces;
-   - alertas/notificações quando implementados.
-6. Criar PDF final com links dos quatro repos, vídeo, documentação e confirmação de acesso.
-7. Fazer retrospectiva de custos AWS+Datadog e decidir explicitamente o que permanece ativo.
+### Antes de cloud paga
 
-## 4. Custos e controles mínimos
+7. Configurar environments GitHub `homologacao`/`producao` somente após listar nomes de secrets/variables, sem gravar valores no documento.
+8. Preparar estimativa AWS/Datadog e plano de desligamento/retenção.
+9. Somente após aprovação explícita: login AWS, backend remoto, apply em homologação.
 
-Não usar estimativa inventada. Antes do primeiro apply, montar estimativa com preços atuais da região selecionada. Os principais geradores de custo esperados são:
+## 6. Ondas restantes
 
-- EKS control plane;
-- nodes EC2;
-- NAT Gateway/tráfego;
-- RDS PostgreSQL e storage/backup;
-- API Gateway/NLB/ECR;
-- Lambda/SQS/SNS/EventBridge/SES — normalmente menores, mas não zero;
-- Datadog hosts, métricas customizadas, logs/traces/indexing;
-- repositórios/runners/CI quando houver minutos ou infra dedicada.
+### Onda 3 — Fundação AWS paga
 
-Controles obrigatórios:
+Tarefas T029–T039, T045–T052.
 
-1. confirmar spend limit no AWS Settings;
-2. criar/verificar budget/alerta de custo no Billing Console quando permitido;
-3. usar a menor capacidade que ainda demonstre os requisitos;
-4. evitar produção permanentemente ligada se o objetivo acadêmico não exigir;
-5. registrar diariamente custo acumulado durante a implementação paga;
-6. preservar evidências antes de desligar;
-7. desligar por ordem segura, com aprovação, e documentar reaprovisionamento.
+- backend/state separado por repo/ambiente;
+- RDS privado, secrets, SGs mínimos, backup/retenção;
+- EKS/ECR/API Gateway/NLB/VPC Link/roles/pipelines;
+- validar plans sem destroy/recreate inesperado;
+- checkpoints antes de cada apply, ampliação de capacidade, produção ou destroy.
 
-## 5. Guardrails permanentes
+### Onda 4 — Deploy e autenticação em homologação
+
+Tarefas T021–T028, T039, T052.
+
+- publicar imagem no ECR e implantar homologação;
+- implantar Lambda/auth endpoint;
+- evoluir authorizer do gateway para aceitar CUSTOMER por rota;
+- validar CPF válido/inválido/inexistente/inativo, expiração, acesso cruzado e regressão ADMIN;
+- validar abertura de OS end-to-end e logs sem CPF completo.
+
+### Onda 5 — Notificações serverless
+
+Tarefas T075–T081.
+
+- fila/barramento, DLQ, permissões mínimas, serviço de email gerenciado;
+- aplicação publicando eventos com confiabilidade;
+- consumidor serverless/templates;
+- falha/DLQ/reprocessamento/rollback/custos.
+
+### Onda 6 — Observabilidade corporativa real
+
+Tarefas T054–T058.
+
+- instalar Datadog Agent/Cluster Agent no EKS real;
+- métricas/logs/traces/dashboards/alertas com `env=homologacao` real;
+- pelo menos um cenário controlado seguro de HPA/CPU/memória/restart;
+- custo/cardinalidade, ausência de dados sensíveis e performance;
+- nunca apresentar evidência kind como evidência EKS.
+
+### Onda 7 — Produção e entrega
+
+Tarefas T044, T059–T074.
+
+- produção somente depois de homologação estável;
+- validar deploy automático com mudança pequena/reversível por repositório;
+- confirmar `soat-architecture` novamente;
+- diagramas, RFCs, ADRs, ER, READMEs, OpenAPI/Postman, vídeo e PDF;
+- retrospectiva AWS+Datadog e decisão explícita de desligamento/retenção.
+
+## 7. Guardrails permanentes
 
 - Não usar nem apagar `/Users/yasminramosnovoa/IdeaProjects/tech-challenge`.
 - Não usar, parar ou apagar containers legados `tech-challenge-*` sem autorização.
 - Não remover cluster kind `garage-flow-obs` nem sink `mailpit-t039` sem confirmação.
 - Não fazer force push, reset destrutivo, `git clean` ou remoção de trabalho alheio.
 - Não alterar recursos DossiVerde/Datadog fora do escopo `Garage Flow —`/`project:garage-flow`.
-- Não imprimir nem persistir secrets, tokens, CPF completo, destinatário de alerta ou state com dados sensíveis.
+- Não imprimir nem persistir secrets, tokens, CPF completo, destinatário de alerta ou state sensível.
 - Não criar/alterar AWS sem confirmação do projeto/região/plano/spend limit e aprovação do plano imediato.
 - Não executar `terraform destroy` ou deletar recursos sem snapshot/plan revisado e autorização explícita.
 - Não representar validação kind como validação EKS/AWS.
+- Para AWS, usar a terminologia “project” e “selected Region”; todos os recursos regionais devem ficar na selected Region confirmada no AWS Settings.
 
-## 6. Critérios de pronto da implementação corporativa
+## 8. Custos e controles mínimos
 
-- Quatro repositórios públicos com `main`/`develop` protegidas, checks e `soat-architecture` confirmado.
-- Pipelines CI/CD independentes, com `develop` implantando homologação e `main` produção.
+Principais geradores esperados:
+
+- EKS control plane e nodes EC2;
+- NAT Gateway/tráfego;
+- RDS PostgreSQL/storage/backup;
+- API Gateway/NLB/ECR;
+- Lambda/SQS/SNS/EventBridge/SES;
+- Datadog hosts, métricas, logs, traces e indexing;
+- runners/CI se houver infra dedicada ou minutos pagos.
+
+Controles obrigatórios:
+
+1. confirmar spend limit no AWS Settings;
+2. criar/verificar budget/alerta no Billing Console quando permitido;
+3. usar menor capacidade demonstrativa;
+4. evitar produção permanentemente ligada se não for necessária;
+5. registrar custo acumulado diariamente durante implementação paga;
+6. preservar evidências antes de desligar;
+7. desligar por ordem segura, com aprovação, e documentar reaprovisionamento.
+
+## 9. Critérios de pronto
+
+- Quatro repositórios públicos com branches protegidas, checks independentes e `soat-architecture` confirmado.
+- Pipelines CI/CD independentes: `develop` → homologação, `main` → produção.
 - Terraform separado por repositório, sem state duplicado e sem destroy/recreate inesperado.
 - RDS/EKS/API Gateway/Lambda reproduzíveis e demonstráveis.
 - Login por CPF funcionando com JWT e autorização por dono.
-- Notificações serverless funcionando com DLQ/rollback documentado.
-- Observabilidade validada no EKS real, incluindo dashboards, logs, traces, alertas e custo/cardinalidade.
-- Documentação, diagramas, RFCs, ADRs, modelo ER, READMEs, OpenAPI/Postman, vídeo e PDF completos.
+- Notificações serverless com DLQ/rollback documentado.
+- Observabilidade validada no EKS real.
+- Documentação, diagramas, RFCs, ADRs, ER, READMEs, OpenAPI/Postman, vídeo e PDF completos.
 - Evidência final de custos e decisão explícita de desligamento/retenção.
 
-## 7. Prompt sugerido para a próxima sessão
+## 10. Prompt sugerido para a próxima sessão
 
 ```text
-Estamos continuando o Garage Flow para implementar a fase 3 corporativa completa.
+Estamos continuando o Garage Flow para implementar a fase 3 corporativa.
 
-Trabalhe apenas em `/Users/yasminramosnovoa/AndroidStudioProjects/garage-flow`.
+Trabalhe nos workspaces autorizados:
+- /Users/yasminramosnovoa/AndroidStudioProjects/garage-flow
+- /Users/yasminramosnovoa/AndroidStudioProjects/garage-flow-auth-lambda
+- /Users/yasminramosnovoa/AndroidStudioProjects/garage-flow-infra-kubernetes
+- /Users/yasminramosnovoa/AndroidStudioProjects/garage-flow-infra-database
+
 Leia primeiro `docs/development/phase-3-corporate-implementation-handoff.md`,
-depois `specs/004-fase-3-corporativa/tasks.md`, `plan.md`, `repo-inventory.md`
-e `gap-analysis.md`.
+depois `specs/004-fase-3-corporativa/tasks.md`, `plan.md`, `repo-inventory.md`,
+`gap-analysis.md`, `docs/architecture/phase-3-repo-contracts.md` e
+`docs/security/cpf-auth-threat-model.md`.
+
+Não use o clone antigo `/Users/yasminramosnovoa/IdeaProjects/tech-challenge`.
+Não faça force push, não apague trabalho alheio, não toque recursos DossiVerde
+e não represente validação kind como validação EKS/AWS.
 
 Aceito custos AWS/Datadog para concluir a fase, mas antes de cada ação externa
 com custo ou efeito real — login AWS, terraform apply/destroy, criação/alteração
-de recursos, proteções de repositório, convites, deploys ou publicação — apresente
-o plano/custo/risco e aguarde confirmação explícita.
+de recursos, proteções de repositório, convites, pushes/PRs/merges, deploys ou
+publicação — apresente plano/custo/risco e aguarde confirmação explícita.
 
-Primeiro objetivo: executar a Onda 0 do handoff — integrar a branch finalizada
-de observabilidade, reconciliar o estado da spec 004, verificar se existe backup
-externo do Terraform state e decidir/documentar greenfield versus migração.
-Não faça force push, não apague trabalho alheio e não use o clone antigo.
+Primeiro objetivo: continuar pelas tarefas locais sem custo, começando por T025
+(compatibilidade/migração dos tokens de tracking/aprovação) e atualização parcial
+do threat model; depois preparar T021/T022 sem executar apply. Não marque tasks
+de deploy/homologação como concluídas sem evidência real em AWS.
 ```
