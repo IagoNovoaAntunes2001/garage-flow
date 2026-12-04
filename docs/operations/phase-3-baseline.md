@@ -106,3 +106,12 @@ Subtotal estimado em 2026-10-30 para `us-east-2`: **≈ US$ 0,2026/h (~US$ 147,9
 3. Endpoint público do EKS restrito por CIDRs que precisam manutenção.
 4. `enable_irsa=false` por bloqueio de OIDC na conta; Pod Identity usado como alternativa.
 5. State único concentra todos os recursos: qualquer `state mv` incorreto pode propor recriação de RDS/EKS — daí a obrigatoriedade do backup (T004) e da migração controlada (T029–T037).
+
+## 11. Adendo de reconciliação — 2026-12-04
+
+Este adendo não altera a fotografia histórica de 2026-12-03; ele registra fatos novos que mudam a estratégia de execução:
+
+- PR #35 integrou a branch `feature/fase3-observabilidade-datadog` em `develop` em 2026-12-04; a validação de observabilidade continua limitada a kind local até revalidação em EKS real.
+- Os três repositórios novos existem com `main`/`develop`, mas estavam sem proteção e com apenas README inicial na leitura de 2026-12-04; `soat-architecture` não foi encontrado como colaborador nos quatro repositórios.
+- Não foi encontrado backup aproveitável do Terraform state antigo: o diretório documentado de backups locais está vazio e o bucket original não pôde ser lido a partir do projeto AWS atualmente acessível. Nenhum conteúdo de state foi baixado.
+- A estratégia de separação de infraestrutura passa a ser reprovisionamento greenfield, formalizada em `terraform-state-backup-inventory.md`, RFC-003 e ADR-005.

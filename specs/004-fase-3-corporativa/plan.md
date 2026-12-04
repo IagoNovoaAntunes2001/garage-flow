@@ -7,9 +7,11 @@
 
 ## Resumo
 
-Transformar o monorepo atual em quatro repositórios exigidos pelo enunciado, preservando recursos AWS/Terraform já existentes, implementar autenticação de cliente por CPF via function serverless, completar observabilidade Datadog e produzir documentação/evidências finais.
+Transformar o monorepo atual em quatro repositórios exigidos pelo enunciado, reprovisionando os recursos AWS/Terraform em estratégia greenfield porque a infraestrutura antiga foi removida antes da separação, implementar autenticação de cliente por CPF via function serverless, completar observabilidade Datadog e produzir documentação/evidências finais.
 
-Este plano é de programa. Nenhuma criação de repositório, alteração de branch protection, deploy, migração de Terraform state ou mudança AWS deve ocorrer sem autorização explícita.
+Este plano é de programa. Nenhuma criação de repositório, alteração de branch protection, deploy, criação/alteração de Terraform state ou mudança AWS deve ocorrer sem autorização explícita.
+
+**Atualização 2026-12-04:** a premissa original de migrar recursos existentes foi invalidada pela remoção prévia da infraestrutura AWS e pela ausência de backup aproveitável do state. O plano vigente é greenfield, com inventário documental dos arquivos antigos somente como referência e checkpoints antes de qualquer apply.
 
 ## Decisões de desenho propostas
 
@@ -52,7 +54,7 @@ A fatia Datadog segue detalhada em `specs/003-observabilidade-datadog/`. Ela é 
 
 1. Confirmar convenção de branches, nomes dos repos, estratégia de homolog/prod e decisão sobre notificações serverless.
 2. Registrar baseline do repositório atual, commit, estado remoto, recursos AWS e custos esperados.
-3. Fazer backup do Terraform state atual e inventariar todos os recursos/endereços antes de qualquer divisão.
+3. Verificar se existe backup aproveitável do Terraform state antigo e inventariar documentalmente os endereços/recursos planejados antes de qualquer divisão; se não houver backup/state, registrar formalmente a decisão greenfield.
 4. Verificar ausência de segredos nos arquivos que serão copiados para novos repos.
 
 ### Fase 1 — Desenho e contratos
@@ -70,13 +72,13 @@ A fatia Datadog segue detalhada em `specs/003-observabilidade-datadog/`. Ela é 
 4. Criar pipelines mínimas de build/test/plan sem deploy destrutivo.
 5. Configurar environments/secrets/variables de homologação e produção.
 
-### Fase 3 — Separação Terraform sem recriação
+### Fase 3 — Reprovisionamento Terraform separado sem destruição indevida
 
 1. Extrair infra de banco para `garage-flow-infra-database`.
-2. Migrar/importar somente os endereços de banco para o state novo, com backup prévio e **sem duplicar recursos** — cada recurso passa a existir em exatamente um state.
-3. Validar `terraform plan` sem destroy/recreate inesperado.
-4. Extrair infra Kubernetes/gateway para `garage-flow-infra-kubernetes` e repetir migração/validação.
-5. Remover ou desativar recursos Terraform antigos do monorepo somente depois de plans vazios/seguros e aprovação.
+2. Provisionar somente os endereços de banco em state novo/greenfield, **sem duplicar recursos** — cada recurso passa a existir em exatamente um state.
+3. Validar `terraform plan` subsequente sem destroy/recreate inesperado.
+4. Extrair infra Kubernetes/gateway para `garage-flow-infra-kubernetes` e repetir provisionamento/validação greenfield.
+5. Remover ou desativar a configuração Terraform monolítica do monorepo somente depois de states novos validados, plans seguros e aprovação; ela não deve ser tratada como controladora de recursos ativos legados.
 6. Configurar deploy automático de homologação e produção das infraestruturas.
 
 ### Fase 4 — Lambda de autenticação CPF
@@ -118,7 +120,7 @@ A fatia Datadog segue detalhada em `specs/003-observabilidade-datadog/`. Ela é 
 
 | Risco | Mitigação |
 | --- | --- |
-| Recriar/destruir RDS/EKS ao dividir Terraform | backup de state, inventário de endereços, migração controlada, plan obrigatório sem destroy |
+| Recriar/destruir RDS/EKS ao reprovisionar ou dividir Terraform | inventário documental, backends separados, plan obrigatório sem destroy, checkpoints antes de apply/destroy e ausência de presumir state legado |
 | Exposição de CPF completo | não colocar CPF em JWT/logs/metrics; avaliar hash/criptografia/pesquisa segura |
 | Quebra da autenticação admin atual | manter compatibilidade durante transição e testes de regressão |
 | Custo de homolog/prod separados | começar com isolamento lógico compartilhado ou aprovar custo adicional explicitamente |

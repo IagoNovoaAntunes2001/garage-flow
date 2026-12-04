@@ -17,7 +17,7 @@ RFCs discutem mudanças arquiteturais relevantes **antes** da implementação. U
 | --- | --- | --- |
 | 001 | Arquitetura de nuvem da fase 3 (API Gateway + Lambda + EKS + RDS + Datadog) | a criar |
 | 002 | Autenticação de cliente por CPF com function serverless e JWT | a criar |
-| 003 | Separação do monorepo em quatro repositórios | a criar |
+| 003 | Separação do monorepo em quatro repositórios com reprovisionamento greenfield | [aprovada](003-separacao-repositorios-reprovisionamento.md) |
 | 004 | Estratégia de ambientes: `develop`=homologação, `main`=produção, isolamento lógico compartilhado | a criar |
 | 005 | Observabilidade Datadog: conta compartilhada, guardrails de custo e cardinalidade | a criar |
 | 006 | Notificações serverless (eventos + function + serviço de e-mail gerenciado) | a criar |

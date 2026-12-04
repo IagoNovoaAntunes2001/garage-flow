@@ -1,11 +1,13 @@
 # Inventário e desenho dos quatro repositórios
 
 **Data**: 2026-12-03
-**Estado**: proposta de mapeamento; nenhum repositório foi criado ou alterado
+**Estado**: reconciliado em 2026-12-04; os quatro repositórios existem, mas os três repositórios novos ainda contêm apenas README inicial. A estratégia de infraestrutura é reprovisionamento greenfield.
 
 ## Repositórios atuais
 
-Somente `IagoNovoaAntunes2001/garage-flow` foi encontrado. Não foram encontrados repositórios separados para Lambda, infraestrutura Kubernetes ou banco.
+**Atualização 2026-12-04:** os quatro repositórios existem e são públicos: `garage-flow`, `garage-flow-auth-lambda`, `garage-flow-infra-kubernetes` e `garage-flow-infra-database`. Nos três repositórios novos há apenas README inicial; branches `main`/`develop` existem, mas proteções e colaborador `soat-architecture` continuam pendentes. A afirmação histórica abaixo, escrita em 2026-12-03 antes da criação dos repositórios, ficou superada:
+
+> Somente `IagoNovoaAntunes2001/garage-flow` foi encontrado. Não foram encontrados repositórios separados para Lambda, infraestrutura Kubernetes ou banco.
 
 ## Nomes-alvo propostos
 
@@ -95,10 +97,10 @@ Não mover simplesmente `infra/authorizer/handler.py` como solução final: ele 
 - `docs/api`, `docs/ddd`, documentação central da arquitetura quando couber;
 - specs de produto/observabilidade e workflows de aplicação.
 
-## Riscos de migração
+## Riscos de separação/reprovisionamento
 
 0. **Duplicação entre repositórios/states** — restrição confirmada pelo responsável: nenhum recurso ou conteúdo pode ficar duplicado. Cada recurso Terraform passa a existir em exatamente um state; código/config migrados saem do monorepo após validação. A janela de transição deve ser mínima e rastreada por tarefa.
-1. **Terraform state**: os recursos estão em um único state. Copiar arquivos sem migrar state faria o Terraform tentar criar duplicados. É obrigatório backup, inventário, `terraform state mv`/import ou estratégia equivalente e plan vazio/sem destruição.
+1. **Terraform state**: a infraestrutura antiga foi removida e não há backup aproveitável confirmado do state monolítico. Copiar arquivos sem entender essa condição faria o Terraform tentar criar recursos como se fossem novos — o que passa a ser intencional no greenfield, mas exige inventário documental, backends novos, prevenção de conflitos de nomes e plan sem destruição inesperada após o provisionamento. Nenhum `state mv`/importação do state antigo deve ser assumido.
 2. **Dependência circular**: banco precisa de VPC; Lambda precisa de banco e gateway; aplicação precisa de banco/gateway/cluster. Os outputs/inputs precisam de ordem explícita.
 3. **Segredos**: `document_value` contém documento completo; tokens e logs não devem expor CPF. Chaves JWT e banco precisam ficar fora de código/state legível.
 4. **Homologação/produção**: separar totalmente cluster/RDS duplicaria custo. Alternativa econômica: mesmo cluster/RDS físico com namespaces/bancos lógicos separados; precisa decisão explícita porque reduz isolamento.

@@ -28,7 +28,7 @@
 - [x] Requisitos possuem evidência atual ou lacuna explícita no gap analysis.
 - [x] Repositórios-alvo e conteúdo migrado foram inventariados.
 - [x] Riscos de Terraform state foram registrados.
-- [x] Tarefas possuem IDs sequenciais T001–T074.
+- [x] Tarefas possuem IDs sequenciais T001–T081, incluindo o bloco de notificações serverless.
 - [x] Tarefas sensíveis exigem autorização explícita.
 - [x] Não há segredos intencionais nos artefatos.
 - [x] A spec 003 permanece como filha detalhada de observabilidade, sem duplicar suas 51 tarefas.
@@ -46,4 +46,4 @@
 ## Ainda pendente (não bloqueante)
 
 - [ ] Canal de alertas Datadog e confirmação manual de trial/custos.
-- [ ] Estratégia detalhada de migração de state (endereço a endereço) — será produzida em T029.
+- [ ] Inventário detalhado de endereços/recursos planejados para reprovisionamento greenfield — será produzido em T029, porque não há state antigo aproveitável confirmado.

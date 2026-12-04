@@ -11,7 +11,16 @@
 - **Ausente**: não foi encontrado.
 - **Planejado**: já existe spec/plano, mas implementação não concluída.
 
-## Matriz de conformidade
+## Reconciliação operacional de 2026-12-04
+
+- Os quatro repositórios já existem e são públicos; os três novos têm apenas README inicial, sem proteção de branches e sem `soat-architecture` confirmado.
+- O PR #35 integrou a spec 003 em `develop`; a validação Datadog/Kubernetes permanece limitada a kind local e não deve ser tratada como EKS/AWS.
+- Não foi encontrado backup local do Terraform state antigo no diretório documentado; a leitura de metadados do bucket original a partir do projeto AWS atualmente acessível não permitiu confirmar objeto/versões. A estratégia vigente é reprovisionamento greenfield.
+- Inventário somente leitura em `us-east-2` do projeto AWS atualmente acessível não encontrou EKS, RDS, EC2 não terminada ou ECR do Garage Flow. Recursos Lambda/API Gateway existentes pertencem ao DossiVerde e estão fora de escopo.
+
+A matriz abaixo permanece como fotografia da análise original de 2026-12-03; onde conflitar com esta reconciliação, a reconciliação prevalece.
+
+## Matriz de conformidade original de 2026-12-03
 
 | Requisito oficial | PDF | Estado | Evidência atual | Lacuna/ação |
 | --- | --- | --- | --- | --- |

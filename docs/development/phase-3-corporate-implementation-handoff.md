@@ -6,7 +6,17 @@
 
 > **Interpretação da orientação “ainda que com custos”**: o responsável aceita custo AWS/Datadog para concluir a fase. Isso **não** elimina os pontos de confirmação antes de `terraform apply`, destruição, remoção de recursos, alteração de proteções, convite de colaboradores ou publicação de vídeo. A cada checkpoint, apresentar custo/risco/plano e aguardar confirmação objetiva.
 
-## 1. Estado verificado agora
+## 0. Atualização de execução da Onda 0 — 2026-12-04
+
+- PR #35 (`feature/fase3-observabilidade-datadog` → `develop`) foi aberto, passou nos checks `build`/`branch-policy` e foi integrado em 2026-12-04; jobs AWS/deploy ficaram skipped porque a base era `develop`.
+- A branch local de trabalho `feature/fase3-corporativa` foi criada a partir da `develop` atualizada.
+- A verificação de backup foi concluída sem baixar state: não há backup local aproveitável e o bucket antigo não pôde ser lido pela identidade AWS atualmente disponível. Detalhes em `docs/operations/terraform-state-backup-inventory.md`.
+- A estratégia foi formalmente alterada para reprovisionamento greenfield em RFC-003 e ADR-005; T004 foi encerrada como decisão documentada, não como backup executado.
+- T054–T058 permanecem abertas porque a validação de observabilidade foi em kind local e precisa ser repetida em EKS/AWS real.
+
+## 1. Estado verificado no handoff original
+
+> Esta seção descreve o ponto de partida anterior à execução da Onda 0. O item sobre ausência de PR foi superado pela integração da PR #35 registrada acima.
 
 ### Spec 003 — observabilidade/Datadog
 
