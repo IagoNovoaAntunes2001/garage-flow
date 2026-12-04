@@ -26,9 +26,9 @@
 ## Fase 2 — Fundação de repositórios e governança
 
 - [x] T009 Após autorização, criar os repositórios `garage-flow-auth-lambda`, `garage-flow-infra-kubernetes` e `garage-flow-infra-database` com branches `main` e `develop`.
-- [ ] T010 Configurar proteção de `main` e `develop` nos quatro repositórios: PR obrigatório, checks exigidos, sem push direto, sem force push e enforce admins.
-- [ ] T011 Adicionar/convidar e confirmar `soat-architecture` em todos os quatro repositórios, registrando evidência em `garage-flow:docs/operations/repository-access.md`.
-- [ ] T012 [P] Criar skeletons de CI/CD nos três novos repositórios com validações locais e plan não destrutivo antes de qualquer apply.
+- [x] T010 CONCLUÍDO 2026-12-04: proteção de `main` e `develop` verificada nos quatro repositórios com PR obrigatório, checks `build`/`branch-policy`, `strict=true`, sem force push/deletion e enforce admins; evidência em `docs/operations/repository-access.md`.
+- [ ] T011 PARCIAL 2026-12-04: convites com permissão `push`/`write` foram enviados para `soat-architecture` nos quatro repositórios, mas ainda constam pendentes de aceite; confirmar colaborador antes de marcar como concluída. Evidência em `garage-flow:docs/operations/repository-access.md`.
+- [x] T012 CONCLUÍDO 2026-12-04: skeletons de CI/CD criados e integrados nos três novos repositórios pela PR #1 de cada repo, com validações locais, Terraform fmt/validate/plan sem backend/credenciais e sem apply.
 - [ ] T013 Definir convenção única de tags/nomes de ambiente em todos os repositórios, incluindo `project=garage-flow`, `env=homologacao|producao`, owner e cost center quando aplicável.
 
 ## Fase 3 — História 1: autenticação de cliente por CPF (P1)
@@ -55,7 +55,7 @@
 
 **Teste independente**: PR não aplica mudanças destrutivas; merge em `develop` publica homologação; merge em `main` publica produção; branches protegidas bloqueiam push direto.
 
-- [ ] T029 [US2] Inventariar endereços Terraform planejados a partir dos arquivos do monorepo em `garage-flow-infra-database:docs/state-inventory.md` e `garage-flow-infra-kubernetes:docs/state-inventory.md`, registrando que não há state antigo aproveitável antes de provisionar qualquer recurso.
+- [x] T029 CONCLUÍDO 2026-12-04: inventário documental greenfield criado em `garage-flow-infra-database:docs/state-inventory.md` e `garage-flow-infra-kubernetes:docs/state-inventory.md`, registrando que não há state antigo aproveitável e que os endereços são planejados, não recursos ativos.
 - [ ] T030 [US2] Criar estrutura inicial de `garage-flow-infra-database` com backend/variables/providers, README temporário e pipeline `fmt/validate/plan` sem apply.
 - [ ] T031 [US2] Extrair configuração de RDS/secrets/guardrails do monorepo para `garage-flow-infra-database:terraform/`, mantendo valores equivalentes e documentando dependências de VPC.
 - [ ] T032 [US2] Provisionar endereços de banco em state novo/greenfield do repo de banco; validar que `terraform plan` subsequente não propõe destroy/recreate inesperado.
@@ -66,10 +66,10 @@
 - [ ] T037 [US2] Configurar pipeline CI/CD da infraestrutura Kubernetes com plan em PR, deploy automático de homologação na `develop` e produção na `main`.
 - [ ] T038 [US2] Reorganizar `garage-flow` removendo configuração Terraform extraída somente após validação dos states novos, mantendo notas de transição/reprovisionamento e links para os repos de infraestrutura.
 - [ ] T039 [US2] Ajustar pipeline da aplicação em `garage-flow:.github/workflows/ci.yml` para build/test/scan em PR e deploy automático de homologação na `develop` e produção na `main`.
-- [ ] T040 [P] [US2] Criar/ajustar branch-policy workflows nos quatro repositórios para reforçar origem/destino de PRs e convenção de branches.
+- [x] T040 CONCLUÍDO 2026-12-04: workflow `branch-policy` presente no repo principal e adicionado/integrado nos três novos repositórios pelas PRs #1, reforçando origem/destino de PRs e convenção GitFlow.
 - [ ] T041 [US2] Configurar variáveis/secrets/environments GitHub dos quatro repositórios sem gravar valores sensíveis no código, documentando somente nomes e responsáveis.
 - [ ] T042 [US2] Documentar rollback e recuperação de desastre por repositório em `docs/operations/rollback.md` ou equivalente local.
-- [ ] T043 [US2] Validar end-to-end que commits diretos nas branches protegidas são bloqueados e que PRs acionam checks obrigatórios nos quatro repositórios.
+- [ ] T043 PARCIAL 2026-12-04: PRs dos três novos repositórios acionaram `build` e `branch-policy` antes do merge, e a proteção efetiva foi verificada pela API nos quatro repos; falta somente validação end-to-end controlada/autorizada de bloqueio de push direto.
 - [ ] T044 [US2] Validar deploy automático de homologação e produção com mudança pequena e reversível em cada repositório.
 
 ## Fase 5 — História 3: infraestrutura cloud obrigatória reproduzível (P1)
