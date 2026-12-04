@@ -3,12 +3,12 @@
 **Data**: 2026-12-04
 **Workspace**: `/Users/yasminramosnovoa/AndroidStudioProjects/garage-flow`
 **Branch**: `feature/fase3-observabilidade-datadog`
-**Estado esperado**: branch sincronizada, working tree limpo, HEAD em torno de `09c6847 docs: registrar canal de alerta configurado`
+**Estado esperado**: working tree limpo; branch local à frente de `origin`; push propositalmente adiado para a próxima sessão.
 
 ## Prompt pronto para copiar
 
 ```text
-Estamos continuando a fase 3 completa do Garage Flow — retomada após validação Datadog controlada.
+Estamos continuando a fase 3 completa do Garage Flow — retomada final após T033/T039/T049.
 
 GUARDRAIL PERMANENTE: se o contexto ficar cheio, pare em estado estável,
 atualize `docs/development/phase-3-full-handoff.md` com o estado exato e me
@@ -25,65 +25,86 @@ Não use nem apague o clone antigo:
 
 Primeiro confirme:
 `git status --short --branch`
-`git log --oneline -4`
+`git log --oneline -5`
 
-Estado esperado: branch sincronizada, working tree limpo, HEAD em torno de
-`09c6847 docs: registrar canal de alerta configurado`.
+O responsável pediu explicitamente: nesta próxima sessão, fazer o push pendente
+para `origin/feature/fase3-observabilidade-datadog` depois de confirmar o HEAD,
+o diff e que a working tree está limpa. Não force push.
 
 Leia primeiro, nesta ordem:
-1. `docs/development/phase-3-full-handoff.md` — principalmente sessões 7b–7e.
+1. `docs/development/phase-3-full-handoff.md` — principalmente “Sessão 8”.
 2. `docs/operations/observability-validation.md`
 3. `docs/submission/observabilidade-fase-3.md`
 4. `specs/003-observabilidade-datadog/tasks.md`
-5. `docs/operations/runbook-os-processing-failures.md`
-6. `observability/datadog/monitors.json` e dashboards em `observability/datadog/`
+5. `specs/003-observabilidade-datadog/spec.md`
+6. `specs/003-observabilidade-datadog/checklists/requirements.md`
+7. `docs/operations/datadog-dashboards.md` e `observability/datadog/monitors.json`
 
 Estado atual resumido:
-- T029, T033, T034, T038, T040, T047, T048 e T050 estão concluídas.
-- Dashboards aplicados no Datadog:
+- Concluídas: T029, T033, T034, T038, T039, T040, T044, T046, T047, T048,
+  T049 e T050.
+- Abertas: somente T045 e T051.
+- A validação T029 ocorreu em kind local, não em EKS real; continuar sem
+  representar isso como validação AWS/EKS.
+- Dashboards aplicados/reconciliados:
   - `Garage Flow — Operação` ID `4i5-cy6-etf`
   - `Garage Flow — Ordens de serviço` ID `ixm-ed8-7th`
-- Nove monitores `Garage Flow —` foram validados e criados. Canal de e-mail
-  escolhido pelo responsável foi configurado diretamente no Datadog; o endereço
-  não está versionado e não deve ser copiado para o repositório.
-- T038 está concluída, mas T039 ainda não. O monitor de memória já estava em
-  `Alert` no workload local e pode ter enviado e-mail real; isso NÃO é a falha
-  controlada T039.
-- Percentile aggregations foram ativadas para:
-  - `garage_flow.http_server_requests_seconds`
-  - `garage_flow.service_order_status_duration_seconds`
-  `missing_aggregation` desapareceu, mas `p50/p95` ainda retornavam 0 séries em
-  2026-12-04T15:47Z enquanto `avg/max/count` tinham dados. Primeira tarefa
-  técnica: reconsultar; se persistir, investigar propagação/limitação da
-  conversão de buckets Prometheus para DDSketch/OpenMetrics.
+- O dashboard de OS teve as duas queries de duração corrigidas remotamente para
+  status em minúsculas (`in_diagnosis,in_execution,finished`). T033 concluída.
+- Os três monitores de contadores esparsos foram corrigidos remotamente com
+  `default_zero` após autorização explícita:
+  - `351407014` lease expirado
+  - `351407017` falhas de entrega
+  - `351407058` erros de integração
+  Todos terminaram `OK` em `2026-12-04T18:27Z`.
+- T039 concluída: falha SMTP fictícia no kind detectada em 2min44s; e-mail de
+  alerta confirmado pelo responsável; recuperação operacional local em 47s;
+  causa da não recuperação dos monitores identificada como sparse counters;
+  eventos `[Recovered]` confirmados às `18:27:18Z` e `18:27:37Z`.
+- T049 concluída em Docker local com projeto isolado `garageflow-t049` e portas
+  alternativas `18080/18081/15432/18025`, sem parar/usar containers legados.
+  Projeto, containers, rede, volume e arquivos temporários do teste foram
+  removidos.
+- Containers legados `tech-challenge-*` podem continuar rodando nas portas
+  `8080/5432/8025`; não usar, não parar e não apagar sem autorização.
 - Cluster kind `garage-flow-obs` continua rodando por escolha do responsável.
-  Não remover sem nova confirmação explícita. Contexto kubectl:
-  `kind-garage-flow-obs`. Workload está no namespace `default`; NodePort público
-  `30080`, management `30081`.
-- A Datadog application key está somente em `~/.garage-flow-datadog.env`, fora
-  do repositório. Nunca imprimir, commitar ou copiar o valor. A API key está no
-  cofre AWS existente; também nunca imprimir.
+  Contexto kubectl: `kind-garage-flow-obs`. Workload no namespace `default`;
+  NodePort público `30080`, management `30081`. Sink `mailpit-t039` continua
+  preservado para evidência; não remover sem confirmação explícita.
+- Nenhuma credencial Datadog/AWS foi impressa ou persistida no repositório. O
+  arquivo `~/.garage-flow-datadog.env` contém somente `DD_APP_KEY`; não copiar
+  nem imprimir. Se uma nova leitura da API key no cofre AWS for necessária,
+  pedir orientação/autorização conforme o caso. Não executar `aws login` sem
+  confirmação.
 - A organização Datadog é compartilhada com DossiVerde. Não alterar nada do
   DossiVerde; somente recursos `Garage Flow —`/`project:garage-flow`.
-- O projeto AWS original do Garage Flow foi removido por custo. O projeto AWS
-  atualmente acessível é `192813646576`, sem EKS/ECS/ECR/RDS/EC2 inventariados.
-  Não criar infraestrutura AWS sem autorização explícita. Se a sessão AWS
-  expirar, pedir confirmação antes de `aws login`.
+- O projeto AWS original do Garage Flow foi removido por custo. Não criar
+  infraestrutura AWS sem autorização explícita.
 - Não executar ações destrutivas sem confirmação. Não apagar/resetar trabalho
   alheio.
 
-Próximo passo recomendado:
-1. Reconsultar `p50/p95` das duas distribuições e registrar se passaram a ter
-   séries.
-2. Verificar estado atual dos monitores e se houve notificações reais.
-3. Planejar e executar T039 — falha controlada de notificação/integração —
-   somente no ambiente local/descartável, com causa, horário, detecção,
-   recuperação e evidências registradas. Não confundir com o alerta real de
-   memória já existente.
-4. Depois seguir T044/T045/T046/T049/T051 e documentar lacunas remanescentes,
-   especialmente AWS/EKS real.
+Próximo passo recomendado, em ordem:
+1. Confirmar estado Git e fazer o push local pendente, sem force push.
+2. Executar T045 exatamente conforme `specs/003-observabilidade-datadog/tasks.md`:
+   atualizar `README.md`, `docs/development/phase-3-datadog-handoff.md` e
+   `infra/README.md` com instruções finais, permissões, custos e procedimento
+   de desativação segura.
+3. Executar T051: validar todos os critérios de aceite de
+   `specs/003-observabilidade-datadog/spec.md` e atualizar
+   `specs/003-observabilidade-datadog/checklists/requirements.md`.
+4. Rodar verificações finais pertinentes. Já passaram antes do handoff:
+   parse dos JSONs Datadog, `git diff --check` e
+   `scripts/validate-k8s-observability.sh` com 68 verificações.
+5. Atualizar `docs/development/phase-3-full-handoff.md`, commitar e fazer push
+   das mudanças finais se o responsável mantiver a orientação de push.
 ```
 
-## Recomendação inicial
+## Observação operacional
 
-Na próxima sessão, comece apenas pela reconsulta dos percentis e pelo estado dos monitores. Isso é rápido e define se T039 já pode ser feita com confiança.
+O commit local pendente no momento em que este arquivo foi atualizado é:
+
+```text
+97e07a8 docs: concluir validacao de observabilidade remota
+```
+
+Se houver um commit adicional deste handoff, use `git log --oneline -5` como fonte de verdade. O push ainda não foi feito por pedido explícito do responsável.
