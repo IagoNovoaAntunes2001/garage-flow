@@ -25,9 +25,9 @@ Como equipe de engenharia, preciso separar Lambda, infraestrutura Kubernetes, in
 
 ### História 3 — Infraestrutura cloud obrigatória reproduzível (P1)
 
-Como operador, preciso provisionar API Gateway, function serverless, banco gerenciado e Kubernetes escalável por Terraform/pipelines, sem recriar ou perder recursos já existentes da fase 2.
+Como operador, preciso provisionar API Gateway, function serverless, banco gerenciado e Kubernetes escalável por Terraform/pipelines, sem assumir que os recursos antigos da fase 2 ainda existem, usando reprovisionamento greenfield reproduzível e evitando destruição/recriação indevida dos novos recursos.
 
-**Teste independente**: após a separação dos repositórios, os plans Terraform não indicam destruição/recriação indevida e os deploys conectam aplicação, banco, gateway e autenticação.
+**Teste independente**: após o provisionamento separado, os plans Terraform não indicam destruição/recriação indevida dos recursos novos e os deploys conectam aplicação, banco, gateway e autenticação.
 
 ### História 4 — Observabilidade corporativa (P1)
 
@@ -65,7 +65,7 @@ Como avaliador, preciso de documentação arquitetural completa, READMEs por rep
 - **FR-011**: usar banco de dados gerenciado.
 - **FR-012**: usar cluster Kubernetes com escalabilidade.
 - **FR-013**: usar Terraform para provisionamento.
-- **FR-014**: preservar dados e evitar recriação indevida dos recursos existentes durante a separação.
+- **FR-014**: preservar dados e evitar recriação indevida durante a separação. **Atualização 2026-12-04:** como a infraestrutura antiga foi removida antes da separação, não há dados/state antigos aproveitáveis; o guardrail passa a valer para os recursos reprovisionados e para qualquer backup que venha a ser localizado.
 
 ### Monitoramento e observabilidade
 
@@ -92,7 +92,11 @@ Como avaliador, preciso de documentação arquitetural completa, READMEs por rep
 4. Homologação/produção compartilham cluster EKS e instância RDS física com isolamento lógico.
 5. Autenticação segue API Gateway + Lambda authorizer; function serverless gera o token JWT.
 6. Notificações serão implementadas com arquitetura serverless.
-7. Recursos existentes serão migrados conforme estratégia das fases 2/3 do plano, sem duplicar recursos entre states/repositórios.
+7. Recursos existentes seriam migrados conforme estratégia das fases 2/3 do plano, sem duplicar recursos entre states/repositórios — decisão original registrada em 2026-12-03.
+
+### Atualização operacional de 2026-12-04
+
+A infraestrutura AWS original foi removida antes da separação e não foi encontrado backup aproveitável do Terraform state. A estratégia vigente passa a ser **reprovisionamento greenfield**: os arquivos Terraform do monorepo servem como referência de configuração, não como inventário de recursos ativos; nenhum `state mv`/importação do state antigo será assumido. Se credenciais ou backup do projeto antigo reaparecerem antes do primeiro apply, eles poderão ser usados somente para auditoria/inventário e prevenção de conflitos de nomes, mediante autorização explícita.
 
 ## Fora de escopo desta spec guarda-chuva
 

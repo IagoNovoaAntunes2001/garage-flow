@@ -111,29 +111,26 @@ Desativação segura em uma infraestrutura futura:
 5. somente depois revisar `terraform plan/destroy` da infraestrutura AWS, com proteção de RDS, snapshot final, state, logs e imagens tratados explicitamente;
 6. dashboards/monitores remotos não são destruídos pelo Terraform; preservá-los para avaliação ou removê-los individualmente após autorização, nunca por exclusão em massa de prefixo.
 
-## Backup do Terraform state (obrigatório antes da separação de repositórios)
+## Backup/inventário do Terraform state antigo e decisão greenfield
 
-A fase 3 divide este state monolítico em dois states (`garage-flow-infra-database` e `garage-flow-infra-kubernetes`). Antes de qualquer `terraform state mv`, importação ou remoção de endereço, é **obrigatório** executar backup externo e versionado do state atual.
+### Situação vigente em 2026-12-04
 
-Procedimento versionado em `infra/scripts/backup_terraform_state.sh`:
+A infraestrutura AWS original da fase 2 foi removida por custo antes da separação dos repositórios. O diretório documentado `~/.garage-flow-state-backups` existe, mas está vazio; a leitura de metadados do bucket original a partir do projeto AWS atualmente acessível retornou acesso negado/`AllAccessDisabled`, sem baixar state. Portanto, **não há backup aproveitável confirmado nem migração de state a executar**.
 
-```sh
-aws login  # se a sessão do perfil garage-flow estiver expirada
-AWS_PROFILE=garage-flow infra/scripts/backup_terraform_state.sh
-```
+A estratégia vigente é **reprovisionamento greenfield**, registrada em `docs/operations/terraform-state-backup-inventory.md`, RFC-003 e ADR-005. O Terraform deste diretório deve ser tratado como referência de configuração, não como controlador de recursos ativos legados. Nenhum `terraform state mv`, importação do state antigo ou restore presumido faz parte do plano.
 
-O script baixa `s3://garage-flow-tfstate-361659539017-us-east-2/garage-flow/terraform.tfstate` para `~/.garage-flow-state-backups/<timestamp-utc>/` — diretório **fora do repositório**, com permissão `700`/arquivos `600` — junto com `caller-identity.json`, metadados do objeto, manifesto de versões do objeto no bucket versionado e `SHA256SUMS` para verificação de integridade. O script aborta se a conta autenticada não for `361659539017`.
+Se credenciais do projeto antigo reaparecerem antes do primeiro apply greenfield, sua única finalidade permitida será auditoria/inventário autorizado para prevenir conflitos de nomes. Depois do primeiro apply, os novos states passam a ser a única fonte operacional.
 
-Regras obrigatórias:
+### Procedimento legado preservado somente como referência
 
-- o state contém dados sensíveis e **nunca** deve ser copiado para dentro do repositório, commitado ou enviado a terceiros;
-- registrar no handoff/operações somente o caminho, a data e o checksum — nunca o conteúdo;
-- um novo backup é exigido imediatamente antes de cada migração de endereços (T032 e T036 da spec 004), além do backup inicial;
-- o bucket versionado já preserva versões históricas do objeto, mas isso **não** substitui a cópia externa local exigida aqui.
+O script `infra/scripts/backup_terraform_state.sh` permanece versionado como evidência do procedimento preparado em 2026-12-03. Ele baixaria `s3://garage-flow-tfstate-361659539017-us-east-2/garage-flow/terraform.tfstate` para `~/.garage-flow-state-backups/<timestamp-utc>/`, fora do repositório, com permissão restrita e checksum. O script aborta se a conta autenticada não for a conta original da fase 2.
 
-**Status histórico em 2026-12-03**: procedimento criado e diretório seguro preparado; execução ficou pendente porque a sessão do perfil `garage-flow` expirou e `aws login` exigia reautenticação interativa do responsável.
+Regras que continuam valendo para qualquer state — inclusive os states novos:
 
-**Reavaliação em 2026-12-04**: o projeto AWS original foi removido por custo. Não executar `aws login`, este script ou qualquer `state mv` como rotina. Antes de retomar a separação de repositórios, o responsável precisa confirmar se o bucket/state antigo ainda existem, se um backup continua sendo aplicável e qual conta/backend será usada; somente então um novo plano de backup autorizado deve ser executado.
+- state pode conter dados sensíveis e **nunca** deve ser copiado para dentro do repositório, commitado ou enviado a terceiros;
+- registrar em documentação somente caminho, data, checksum e metadados não sensíveis — nunca o conteúdo;
+- antes de operações sensíveis em states novos, avaliar backup/retensão/versionamento do backend correspondente;
+- não executar `aws login`, o script legado, `terraform apply/destroy` ou qualquer operação de state sem autorização explícita e plano revisado.
 
 ## Encerramento do ambiente
 

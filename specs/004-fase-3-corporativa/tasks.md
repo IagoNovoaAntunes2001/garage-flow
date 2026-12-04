@@ -2,7 +2,7 @@
 
 **Entrada**: documentos em `specs/004-fase-3-corporativa/`
 **Pré-requisitos**: [plan.md](plan.md), [spec.md](spec.md), [gap-analysis.md](gap-analysis.md), [repo-inventory.md](repo-inventory.md)
-**Importante**: estas tarefas incluem ações externas sensíveis. Criar repositórios, alterar proteções, aplicar Terraform, migrar state, instalar agente Kubernetes ou publicar vídeo exige autorização explícita no momento da execução.
+**Importante**: estas tarefas incluem ações externas sensíveis. Criar repositórios, alterar proteções, aplicar Terraform, criar/alterar backends ou state, instalar agente Kubernetes ou publicar vídeo exige autorização explícita no momento da execução.
 
 ## Convenção de caminhos
 
@@ -17,7 +17,7 @@
 - [x] T001 DECIDIDO 2026-12-03: nomes seguem o padrão proposto (`garage-flow-auth-lambda`, `garage-flow-infra-kubernetes`, `garage-flow-infra-database`, `garage-flow` como app); visibilidade pública seguindo o repo atual; `develop`=homologação, `main`=produção; `garage-flow` continua como repo da aplicação; conteúdo dividido por escopo, sem duplicar entre repos.
 - [x] T002 DECIDIDO 2026-12-03: notificações serão implementadas como serverless de fato (fila/eventos + function + serviço de email gerenciado), no repositório de functions — ver T075–T081.
 - [x] T003 Registrar baseline do monorepo em `docs/operations/phase-3-baseline.md`: commit, branches, workflows, environments, recursos Terraform conhecidos, custos e evidências da fase 2.
-- [ ] T004 Executar backup externo e versionado do Terraform state atual e registrar localização segura em `infra/README.md` sem copiar segredos para o repositório.
+- [x] T004 ENCERRADO/ATUALIZADO 2026-12-04: backup externo do state antigo não está disponível — o diretório documentado `~/.garage-flow-state-backups` existe mas está vazio, e a leitura de metadados do bucket original a partir do projeto AWS atualmente acessível retornou acesso negado/`AllAccessDisabled`, sem download de state. Como a infraestrutura antiga já havia sido removida, a estratégia passa a ser reprovisionamento greenfield; evidências e ressalvas em `docs/operations/terraform-state-backup-inventory.md` e ADR-005.
 - [x] T005 [P] Auditar arquivos que serão copiados para novos repos quanto a segredos, dados reais, chaves e variáveis locais, registrando resultado em `docs/operations/repo-split-secret-audit.md`.
 - [x] T006 [P] Criar templates/locais formais para RFCs e ADRs em `garage-flow:docs/architecture/rfc/` e `garage-flow:docs/architecture/adr/`.
 - [x] T007 Produzir contrato-alvo entre repositórios em `garage-flow:docs/architecture/phase-3-repo-contracts.md`, cobrindo outputs Terraform, secrets, claims JWT, endpoints e ordem de deploy.
@@ -55,16 +55,16 @@
 
 **Teste independente**: PR não aplica mudanças destrutivas; merge em `develop` publica homologação; merge em `main` publica produção; branches protegidas bloqueiam push direto.
 
-- [ ] T029 [US2] Inventariar endereços Terraform reais do state monolítico em `garage-flow-infra-database:docs/state-inventory.md` e `garage-flow-infra-kubernetes:docs/state-inventory.md` antes de mover qualquer recurso.
+- [ ] T029 [US2] Inventariar endereços Terraform planejados a partir dos arquivos do monorepo em `garage-flow-infra-database:docs/state-inventory.md` e `garage-flow-infra-kubernetes:docs/state-inventory.md`, registrando que não há state antigo aproveitável antes de provisionar qualquer recurso.
 - [ ] T030 [US2] Criar estrutura inicial de `garage-flow-infra-database` com backend/variables/providers, README temporário e pipeline `fmt/validate/plan` sem apply.
 - [ ] T031 [US2] Extrair configuração de RDS/secrets/guardrails do monorepo para `garage-flow-infra-database:terraform/`, mantendo valores equivalentes e documentando dependências de VPC.
-- [ ] T032 [US2] Migrar/importar endereços de banco do state antigo para o state do repo de banco usando backup prévio; validar que `terraform plan` não propõe destroy/recreate inesperado.
+- [ ] T032 [US2] Provisionar endereços de banco em state novo/greenfield do repo de banco; validar que `terraform plan` subsequente não propõe destroy/recreate inesperado.
 - [ ] T033 [US2] Configurar pipeline CI/CD de banco com plan em PR, apply automático em homologação na `develop` e produção na `main`, usando environments/approvals adequados.
 - [ ] T034 [US2] Criar estrutura inicial de `garage-flow-infra-kubernetes` com backend/variables/providers, README temporário e pipeline `fmt/validate/plan` sem apply.
 - [ ] T035 [US2] Extrair VPC/EKS/ECR/API Gateway/NLB/Karpenter/runners relevantes do monorepo para `garage-flow-infra-kubernetes:terraform/`, preservando outputs exigidos pelos outros repos.
-- [ ] T036 [US2] Migrar/importar endereços de plataforma para o state do repo Kubernetes usando backup prévio; validar que `terraform plan` não propõe destroy/recreate inesperado.
+- [ ] T036 [US2] Provisionar endereços de plataforma em state novo/greenfield do repo Kubernetes; validar que `terraform plan` subsequente não propõe destroy/recreate inesperado.
 - [ ] T037 [US2] Configurar pipeline CI/CD da infraestrutura Kubernetes com plan em PR, deploy automático de homologação na `develop` e produção na `main`.
-- [ ] T038 [US2] Reorganizar `garage-flow` removendo configuração Terraform extraída somente após validação dos states novos, mantendo notas de migração e links para os repos de infraestrutura.
+- [ ] T038 [US2] Reorganizar `garage-flow` removendo configuração Terraform extraída somente após validação dos states novos, mantendo notas de transição/reprovisionamento e links para os repos de infraestrutura.
 - [ ] T039 [US2] Ajustar pipeline da aplicação em `garage-flow:.github/workflows/ci.yml` para build/test/scan em PR e deploy automático de homologação na `develop` e produção na `main`.
 - [ ] T040 [P] [US2] Criar/ajustar branch-policy workflows nos quatro repositórios para reforçar origem/destino de PRs e convenção de branches.
 - [ ] T041 [US2] Configurar variáveis/secrets/environments GitHub dos quatro repositórios sem gravar valores sensíveis no código, documentando somente nomes e responsáveis.
@@ -87,7 +87,9 @@
 
 ## Fase 6 — História 4: observabilidade corporativa (P1)
 
-**Teste independente**: requisitos e evidências de `specs/003-observabilidade-datadog/` concluídos sem duplicar especificação aqui.
+**Teste independente**: requisitos e evidências de `specs/003-observabilidade-datadog/` concluídos no ambiente AWS/EKS autorizado, sem duplicar especificação aqui.
+
+**Reconciliação 2026-12-04**: a spec 003 está concluída no recorte local/kind e foi integrada pela PR #35. Por isso T053 permanece concluída, mas T054–T058 continuam abertas: dashboards, alertas, evidências, custos e validação cruzada precisam ser revalidados no EKS/AWS real. Nenhuma evidência kind deve ser apresentada como validação EKS.
 
 - [x] T053 [US4] Concluir a fundação local e US1 da spec 003 (`T003`–`T019` de `specs/003-observabilidade-datadog/tasks.md`) com testes locais e sem custo externo.
 - [ ] T054 [US4] Após autorização, concluir instalação/configuração Kubernetes/AWS da spec 003 (`T020`–`T029`) no ambiente correto.
@@ -103,7 +105,7 @@
 - [ ] T059 [P] [US5] Criar diagrama de componentes da fase 3 em `garage-flow:docs/architecture/phase-3-components.md`, cobrindo nuvem, API Gateway, Lambda, aplicação, RDS, Kubernetes e Datadog.
 - [ ] T060 [P] [US5] Criar diagrama de sequência de autenticação CPF e abertura de OS em `garage-flow:docs/architecture/phase-3-sequences.md`.
 - [ ] T061 [P] [US5] Criar RFCs relevantes em `garage-flow:docs/architecture/rfc/`: nuvem, autenticação CPF/JWT, separação de repositórios, estratégia de ambientes e observabilidade/custos.
-- [ ] T062 [P] [US5] Criar ADRs permanentes em `garage-flow:docs/architecture/adr/`: monólito modular, comunicação, HPA/Karpenter, autenticação customer/admin, migração monorepo→multi-repo e Datadog.
+- [ ] T062 [P] [US5] Criar ADRs permanentes em `garage-flow:docs/architecture/adr/`: monólito modular, comunicação, HPA/Karpenter, autenticação customer/admin, separação monorepo→multi-repo com reprovisionamento greenfield e Datadog.
 - [ ] T063 [US5] Criar justificativa formal do banco, modelo relacional, relacionamentos, ajustes da fase 3 e diagrama ER em `garage-flow:docs/database/relational-model.md` e `garage-flow:docs/database/er-diagram.md`.
 - [ ] T064 [P] [US5] Atualizar README completo da aplicação em `garage-flow:README.md` com propósito, tecnologias, execução local, deploy, diagrama e links Swagger/Postman.
 - [ ] T065 [P] [US5] Criar README final em `garage-flow-auth-lambda:README.md` com propósito, tecnologias, testes, empacotamento, deploy, diagrama e contrato do endpoint.
@@ -137,12 +139,12 @@
 - T038 só pode ocorrer depois de T032 e T036 validados.
 - T053–T058 dependem da spec 003 e de autorizações externas.
 - T069–T073 dependem de fluxo funcional em pelo menos homologação.
-- T075–T081 (notificações serverless) dependem dos contratos de T007 e da infraestrutura base migrada; devem ser demonstrados no vídeo se o prazo permitir.
+- T075–T081 (notificações serverless) dependem dos contratos de T007 e da infraestrutura base reprovisionada; devem ser demonstrados no vídeo se o prazo permitir.
 
 ## Estratégia de implementação recomendada
 
 1. Fechar decisões T001–T008 antes de criar repositórios.
-2. Migrar Terraform com validação de state antes de implementar novas integrações profundas — sem duplicar recursos entre states nem conteúdo entre repositórios.
+2. Reprovisionar Terraform greenfield com backends/states separados antes de implementar novas integrações profundas — sem duplicar recursos entre states nem conteúdo entre repositórios.
 3. Implementar Lambda e autenticação de forma independente, com testes locais/fakes primeiro.
 4. Completar observabilidade local antes de instalar agentes reais.
 5. Só gravar vídeo/PDF depois que os fluxos exigidos estiverem funcionando e reproduzíveis.

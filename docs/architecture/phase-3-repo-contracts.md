@@ -1,7 +1,7 @@
 # Contratos-alvo entre os quatro repositórios — fase 3
 
 **Data**: 2026-12-03
-**Status**: contrato-alvo para implementação; nenhum repositório novo foi criado ainda
+**Status**: contrato-alvo reconciliado em 2026-12-04; repositórios criados, ainda sem implementação de infraestrutura/functions
 **Fontes**: `specs/004-fase-3-corporativa/repo-inventory.md`, `plan.md` (D1–D7 confirmadas), decisões do responsável em 2026-12-03
 **Regra fundamental**: cada recurso/conteúdo existe em **exatamente um** repositório e em **exatamente um** Terraform state. É proibida duplicação de código, infraestrutura ou recursos entre repositórios/states.
 
@@ -53,7 +53,7 @@
 
 ### 2.4 Mecanismo de consumo entre states
 
-- Preferência: **`terraform_remote_state` read-only** no backend S3, com chaves distintas por repositório (`garage-flow-infra-kubernetes/terraform.tfstate`, `garage-flow-infra-database/terraform.tfstate`, `garage-flow-auth-lambda/terraform.tfstate`), no mesmo bucket versionado com lockfile — ou `data` sources por nome/tag quando o recurso for estável. A decisão final é registrada no RFC-003.
+- Preferência: **`terraform_remote_state` read-only** no backend S3, com chaves distintas por repositório e, quando houver recursos específicos de ambiente, por ambiente/partição lógica. Recursos físicos compartilhados entre homologação/produção precisam ter **um único state dono** e ser consumidos pelos demais como referência read-only; a convenção final de chaves será fechada antes do primeiro apply, conforme RFC-003. Também é admitido `data` source por nome/tag quando o recurso for estável.
 - Acoplamento por outputs é obrigatoriamente **unidirecional**: plataforma → banco/functions → aplicação. Dependência circular é critério de falha de revisão.
 
 ## 3. Contrato de segredos
@@ -121,7 +121,7 @@ Regras:
 - PRs executam somente `fmt/validate/plan`/testes — **nunca apply**; apply automático somente em `develop` (homologação) e `main` (produção) com environments/approvals.
 - Homologação e produção compartilham cluster/RDS físicos com isolamento lógico: namespaces (`homologacao`/`producao` ou convenção única da T013), bancos lógicos/credenciais separados, secrets e tags `env` distintos.
 - Nenhum pipeline pode alterar recursos fora do escopo do seu repositório/state.
-- Migração dos endereços existentes: um recurso sai do state monolítico para exatamente um state novo via procedimento de T029–T037, com backup prévio (T004) e plan sem destroy/recreate.
+- Reprovisionamento greenfield: não há state monolítico aproveitável confirmado; cada recurso será criado em exatamente um state novo via T029–T037, sem `state mv` do legado. Se backup antigo for localizado antes do primeiro apply, ele poderá ser usado somente para auditoria/inventário e prevenção de conflitos de nomes, mediante autorização explícita, e todo plan subsequente precisa estar sem destroy/recreate inesperado.
 
 ## 7. Convenção de tags e nomes (refino da T013)
 
