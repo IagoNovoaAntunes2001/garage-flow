@@ -44,10 +44,10 @@
 - [x] T020 CONCLUÍDO 2026-12-04: emissão JWT CUSTOMER implementada em `jwt_tokens.py` com subject UUID técnico, issuer/audience próprios, expiração curta e sem CPF completo nas claims.
 - [ ] T021 [US1] Criar empacotamento, configuração e Terraform da Lambda em `garage-flow-auth-lambda:infra/`, incluindo timeout, memória, VPC/rede quando necessário, secrets e logs com retenção controlada.
 - [ ] T022 [US1] Integrar endpoint público de autenticação CPF no API Gateway em `garage-flow-infra-kubernetes:terraform/gateway*` com rota explícita e sem exigir JWT prévio.
-- [ ] T023 [US1] Adaptar authorizer/API Gateway e/ou validação da aplicação para aceitar JWT CUSTOMER e rejeitar roles indevidas em rotas sensíveis.
-- [ ] T024 [US1] Implementar autorização por dono na aplicação em `garage-flow:src/main/kotlin/br/com/fiap/postech/garageflow/security/` e módulos de customer/service-order, garantindo que o subject do token só acesse os próprios dados.
+- [x] T023 CONCLUÍDO 2026-12-04 na camada da aplicação: decoder valida segregadamente issuer/audience/role/subject CUSTOMER e rotas `/api/v1/customer/service-orders` exigem role CUSTOMER; integração do authorizer/API Gateway em homologação permanece em T022/T027.
+- [x] T024 CONCLUÍDO 2026-12-04: autorização por dono implementada na aplicação real (`com.example.techchallenge`, caminho legado da task estava divergente); `sub` UUID do token CUSTOMER filtra consulta/detalhe das próprias OS e acesso cruzado retorna 404.
 - [ ] T025 [US1] Definir compatibilidade/migração dos tokens de tracking/aprovação atuais em `garage-flow:docs/security/customer-token-migration.md`, sem quebrar links já emitidos indevidamente.
-- [ ] T026 [US1] Criar testes de integração da aplicação para acesso autenticado por cliente, acesso cruzado negado, token expirado e regressão de ADMIN em `garage-flow:src/test/`.
+- [x] T026 CONCLUÍDO 2026-12-04: `CustomerServiceOrderAuthorizationIntegrationTest` cobre acesso autenticado do próprio cliente, acesso cruzado negado, token ausente/malformado/expirado/secret/issuer/audience/subject inválidos e regressão ADMIN.
 - [ ] T027 [US1] Validar fluxo completo em homologação: autenticar por CPF, abrir OS, consultar acompanhamento protegido e confirmar logs sem CPF completo.
 - [ ] T028 [US1] Atualizar threat model e documentação final de autenticação com decisões de claims, expiração, revogação/limitações e proteção contra enumeração.
 

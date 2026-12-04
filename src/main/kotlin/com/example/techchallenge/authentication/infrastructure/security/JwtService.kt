@@ -7,15 +7,19 @@ import com.example.techchallenge.authentication.application.IssuedAccessToken
 import com.example.techchallenge.shared.domain.ClockProvider
 import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm
+import org.springframework.security.oauth2.jwt.BadJwtException
+import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.security.oauth2.jwt.JwtClaimsSet
 import org.springframework.security.oauth2.jwt.JwtDecoder
 import org.springframework.security.oauth2.jwt.JwtEncoder
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters
+import org.springframework.security.oauth2.jwt.JwtException
 import org.springframework.security.oauth2.jwt.JwsHeader
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder
 import java.nio.charset.StandardCharsets
 import java.time.Duration
+import java.util.UUID
 import javax.crypto.spec.SecretKeySpec
 
 @ConfigurationProperties("garage-flow.security.jwt")
@@ -23,20 +27,26 @@ data class JwtProperties(
     val issuer: String = "garage-flow",
     val secret: String = "",
     val accessTokenTtl: Duration = Duration.ofMinutes(15),
+    val customerIssuer: String = "garage-flow-customer",
+    val customerAudience: String = "garage-flow-api",
+    val customerSecret: String = "",
 )
 
 class JwtService(
     private val properties: JwtProperties,
     private val clockProvider: ClockProvider,
 ) : AccessTokenIssuer {
-    private val secretKey = SecretKeySpec(validatedSecret(), "HmacSHA256")
+    private val secretKey = SecretKeySpec(validatedSecret(properties.secret), "HmacSHA256")
     private val encoder: JwtEncoder = NimbusJwtEncoder(ImmutableSecret(secretKey))
-    private val jwtDecoder: JwtDecoder = NimbusJwtDecoder.withSecretKey(secretKey)
-        .macAlgorithm(MacAlgorithm.HS256)
-        .build()
+    private val adminDecoder: JwtDecoder = nimbusDecoder(secretKey)
+    private val customerDecoder: JwtDecoder? = properties.customerSecret
+        .takeIf { it.isNotBlank() }
+        ?.let { nimbusDecoder(SecretKeySpec(validatedSecret(it), "HmacSHA256")) }
 
     init {
         require(properties.issuer.isNotBlank()) { "JWT issuer must be configured" }
+        require(properties.customerIssuer.isNotBlank()) { "Customer JWT issuer must be configured" }
+        require(properties.customerAudience.isNotBlank()) { "Customer JWT audience must be configured" }
         require(!properties.accessTokenTtl.isZero && !properties.accessTokenTtl.isNegative) {
             "JWT access token TTL must be positive"
         }
@@ -58,9 +68,55 @@ class JwtService(
         return IssuedAccessToken(token, properties.accessTokenTtl.seconds)
     }
 
-    fun decoder(): JwtDecoder = jwtDecoder
+    fun decoder(): JwtDecoder = ValidatingJwtDecoder(
+        adminDecoder = adminDecoder,
+        customerDecoder = customerDecoder,
+        adminIssuer = properties.issuer,
+        customerIssuer = properties.customerIssuer,
+        customerAudience = properties.customerAudience,
+    )
 
-    private fun validatedSecret(): ByteArray = properties.secret.toByteArray(StandardCharsets.UTF_8).also {
+    private fun nimbusDecoder(key: SecretKeySpec): JwtDecoder = NimbusJwtDecoder.withSecretKey(key)
+        .macAlgorithm(MacAlgorithm.HS256)
+        .build()
+
+    private fun validatedSecret(secret: String): ByteArray = secret.toByteArray(StandardCharsets.UTF_8).also {
         require(it.size >= 32) { "JWT secret must contain at least 32 bytes" }
+    }
+}
+
+private class ValidatingJwtDecoder(
+    private val adminDecoder: JwtDecoder,
+    private val customerDecoder: JwtDecoder?,
+    private val adminIssuer: String,
+    private val customerIssuer: String,
+    private val customerAudience: String,
+) : JwtDecoder {
+    override fun decode(token: String): Jwt {
+        decodeAdministrator(token)?.let { return it }
+        decodeCustomer(token)?.let { return it }
+        throw BadJwtException("Invalid token")
+    }
+
+    private fun decodeAdministrator(token: String): Jwt? = try {
+        adminDecoder.decode(token).takeIf { jwt ->
+            jwt.getClaimAsString("iss") == adminIssuer && jwt.getClaimAsStringList("roles")?.contains("ADMIN") == true
+        }
+    } catch (exception: JwtException) {
+        null
+    }
+
+    private fun decodeCustomer(token: String): Jwt? {
+        val decoder = customerDecoder ?: return null
+        return try {
+            decoder.decode(token).takeIf { jwt ->
+                jwt.getClaimAsString("iss") == customerIssuer &&
+                    jwt.audience.orEmpty().contains(customerAudience) &&
+                    jwt.getClaimAsStringList("roles")?.contains("CUSTOMER") == true &&
+                    runCatching { UUID.fromString(jwt.subject) }.isSuccess
+            }
+        } catch (exception: JwtException) {
+            null
+        }
     }
 }
