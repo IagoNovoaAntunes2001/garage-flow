@@ -437,8 +437,9 @@ A tag correta do HPA em Kubernetes State Core é `horizontalpodautoscaler:garage
 ### Custo/uso
 
 - Antes da validação, a consulta de uso retornou `ingested_spans` de 1.730.379 bytes na hora 17:00 UTC.
-- A consulta posterior ainda retornava dados apenas até 18:00 UTC por atraso de uso/billing; portanto não foi possível calcular o delta da validação nesta sessão. Reconsultar Plan & Usage/hourly usage após a janela de atraso antes de tomar decisão de manter coleta ativa.
-- O cluster kind é local e não gerou custo AWS. Nenhum host AWS foi adicionado. O Datadog passou a receber telemetria de um host/container local durante a validação.
+- Reconsulta em 2026-12-04 mostrou `ingested_spans` de 4.121.002 bytes na hora 23:00 UTC de 2026-12-03, contra aproximadamente 1,72–1,74 MiB/hora no baseline imediatamente anterior. O incremento bruto da hora de validação foi cerca de **2,39 MiB** de spans ingeridos, em organização compartilhada e com outras cargas potenciais; tratar como ordem de grandeza, não atribuição contábil exata.
+- A hora 23:00 UTC também registrou apenas 8 spans indexados. O uso de custom timeseries permaneceu em 10 na janela pré-validação visível; não houve evidência de explosão de cardinalidade atribuível ao Garage Flow.
+- O cluster kind é local e não gerou custo AWS. Nenhum host AWS foi adicionado. O Datadog recebeu telemetria de um host/container local durante a validação; a coleta foi interrompida no teste controlado T040 e o cluster permaneceu ligado por decisão do responsável.
 
 ### Critérios de falha avaliados
 
@@ -455,3 +456,38 @@ A tag correta do HPA em Kubernetes State Core é `horizontalpodautoscaler:garage
 3. Aplicar/validar dashboards em T033 somente com application key ou canal de escrita autorizado.
 4. Validar sintaxe dos monitores e configurar canal externo em T038/T039; não inventar destinatário no repositório.
 5. Remover ou desligar o cluster local descartável após confirmação do responsável se ele ainda estiver ativo.
+
+---
+
+## Validação controlada T040 — ausência e retorno de telemetria (2026-12-04)
+
+**Ambiente**: mesmo cluster local descartável `kind-garage-flow-obs`, sem alteração em AWS/DossiVerde.
+
+### Execução
+
+1. Baseline com Datadog Agent saudável e métricas chegando normalmente.
+2. Em `2026-12-04T04:39:21Z`, o DaemonSet `datadog-agent` foi temporariamente afastado do único nó por um `nodeSelector` impossível (`datadog-validation.garage-flow/disabled=true`). O workload Garage Flow continuou rodando; a falha controlada foi somente da coleta.
+3. O teste pretendia uma janela mínima de dez minutos. A estação local ficou suspensa durante a noite, então a ausência efetiva foi maior que o planejado. Isso não alterou a causa controlada: enquanto o `nodeSelector` esteve ativo, havia **0 pods do node Agent** e nenhum agente local para coletar métricas/logs/traces.
+4. Em `2026-12-04T15:09:44Z` o `nodeSelector` foi removido. O DaemonSet ficou pronto em `2026-12-04T15:10:14Z`, com `datadog-agent` `3/3 Running`.
+5. Cinco requisições controladas de autenticação inválida (`obs-telemetry-return-001..005`) retornaram `401` entre `15:10:29Z` e `15:10:38Z`.
+
+### Evidência Datadog
+
+Consulta de CPU do workload com escopo `service:garage-flow,env:homologacao,version:obs-validation-20261203,kube_container_name:backend`:
+
+| Janela UTC | Resultado |
+| --- | --- |
+| `04:30–04:45` | 14 pontos, último em `04:38:50Z` |
+| `04:45–15:05` | **0 séries/pontos** durante a ausência controlada |
+| `15:05–15:15` | 4 pontos, primeiro em `15:10:16Z`, após o DaemonSet ficar pronto |
+
+Complementos:
+
+- `count:garage_flow.http_server_requests_seconds{service:garage-flow,env:homologacao}` apresentou ponto em `15:10Z` após o tráfego de retorno.
+- Consulta de logs por `service:garage-flow env:homologacao @correlationId:obs-telemetry-return-*` retornou **5 logs**, um para cada ID controlado, com `version=obs-validation-20261203`.
+
+### Interpretação
+
+- A ausência de telemetria foi detectável pela falta de novos pontos nas métricas essenciais durante a janela em que o node Agent estava removido.
+- O retorno foi observado aproximadamente dois segundos após o DaemonSet reportar pronto (`15:10:14Z` → primeiro ponto `15:10:16Z`) e confirmado por logs/métricas de aplicação.
+- Este teste valida o comportamento de ausência/retorno de coleta, mas **não** valida o disparo do monitor correspondente, porque T038 ainda está bloqueado pela ausência de application key/canal de escrita Datadog.
