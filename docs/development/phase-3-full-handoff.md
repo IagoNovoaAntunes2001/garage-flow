@@ -1,6 +1,6 @@
 # Handoff — fase 3 completa do Garage Flow
 
-**Data**: 2026-12-03 (sessão 7 — T029 validada em Kubernetes local descartável; percentis/dashboards aguardando credencial de escrita)
+**Data**: 2026-12-04 (sessão 7 — T029/T040 validadas em Kubernetes local; escrita Datadog segue bloqueada por application key)
 **Workspace correto**: `/Users/yasminramosnovoa/AndroidStudioProjects/garage-flow`
 **Branch atual**: `feature/fase3-observabilidade-datadog`
 **Origem**: clone de `https://github.com/IagoNovoaAntunes2001/garage-flow.git`
@@ -14,6 +14,16 @@
 
 **Fase**: spec 003 T001–T028 e T030–T032/T035–T037/T041–T043 concluídas e validadas em artefatos locais/versionados. Os achados estáticos 1–4 da sessão 6 foram corrigidos e publicados no commit `9822e5d` (`fix: corrigir lacunas estáticas de observabilidade`); o achado 5 virou pré-requisito documentado de T029. T029, T033, T034 e T038–T040 permanecem pendentes porque exigem conta Datadog, cluster, canal externo, aplicação real ou falha controlada. O responsável autorizou as pendências externas nesta sessão, exceto tocar em recursos DossiVerde; entretanto a execução de T029 está temporariamente bloqueada pela reautenticação AWS interativa do profile `garage-flow` e pela disponibilização/verificação segura das credenciais Datadog.
 **O trabalho foi commitado e a branch foi publicada no remoto.** Antes de qualquer nova alteração, confirmar `git status --short --branch` e `git log --oneline -3`. Não apagar, não resetar e não usar `git clean` em trabalho alheio.
+
+### Sessão 7c — T040, regressões e bloqueio de escrita Datadog (2026-12-04)
+
+- O responsável optou por **manter o cluster kind rodando** e depois orientou “vc segue”. Não remover o cluster sem nova confirmação. Nada em AWS/DossiVerde foi alterado.
+- A sessão AWS local expirou; o responsável autorizou `aws login`. O login foi concluído no projeto `192813646576` e usado somente para inspeção read-only. Secrets Manager contém somente `dossiverde-prod/datadog/api-key`: string simples de 32 caracteres hexadecimais. **Não há application key Datadog no inventário**. Sem application key ou MCP com escrita, não é possível ativar percentis nem aplicar dashboards/monitores; não tentar usar a API key como app key.
+- T040 executada e marcada: o DaemonSet `datadog-agent` foi afastado por `nodeSelector` impossível em `2026-12-04T04:39:21Z`; a estação suspendeu durante a noite e a janela ficou maior que os 10 minutos planejados. Havia 0 pods do node Agent. Restore em `15:09:44Z`, DaemonSet pronto `15:10:14Z`, primeiro ponto pós-restore `15:10:16Z`. CPU tinha 14 pontos antes, 0 pontos na janela de ausência e 4 pontos depois; 5/5 logs `obs-telemetry-return-*` chegaram. Evidência completa em `docs/operations/observability-validation.md`.
+- Uso reconsultado: hora 23:00 UTC de 2026-12-03 teve `ingested_spans=4.121.002 bytes`, contra baseline próximo de 1,72–1,74 MiB/hora; incremento bruto aproximado de 2,39 MiB na hora de validação. Tratar como ordem de grandeza em organização compartilhada, não atribuição exata.
+- Regressões executadas: `./gradlew clean test` ✅ 131 testes, 0 falhas, 0 erros, 2 skipped, 46 arquivos; `./gradlew build koverVerify` ✅; scan de diff/logs sem segredos. T047, T048 e T050 marcadas.
+- Commit publicado: `0aec249` (`test: validar ausência e retorno de telemetria`).
+- T044/T045/T046/T049/T051 ainda não estão concluídas. T033/T034/T038/T039 permanecem bloqueadas especificamente por credencial de escrita Datadog/application key e, para T039, pela dependência de monitores/canal. Não inventar nem pedir para colar segredo no chat; usar gerenciador de credenciais se o responsável escolher fornecer uma app key.
 
 ### Sessão 7b — T029 executada em Kubernetes local descartável (2026-12-03)
 
