@@ -134,3 +134,8 @@ A fonte de verdade desejada é o arquivo versionado. Edição manual na UI sem r
 ## Desativação/remoção
 
 Excluir dashboard é ação externa e potencialmente destrutiva para evidências. Somente executar com autorização explícita, após confirmar que o dashboard pertence ao Garage Flow e não ao DossiVerde. Preferir arquivar/preservar exportação não sensível antes da remoção. Nunca usar exclusão em massa por prefixo sem revisão visual dos títulos.
+
+
+## Compatibilidade observada na API em 2026-12-04
+
+A API atual rejeitou três partes da primeira definição estática: `is_read_only` foi descontinuado, tags arbitrárias no metadata do dashboard são restritas, e `live_span` não é aceito nos widgets timeseries. As definições versionadas foram ajustadas. A segregação dos dashboards é feita pelo prefixo `Garage Flow —` e pelas tags `service/env/version/project` dentro das consultas, não pelo campo `tags` do metadata do dashboard.

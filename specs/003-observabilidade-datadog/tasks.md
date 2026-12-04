@@ -77,8 +77,8 @@
 - [x] T030 [P] [US3] Criar definição versionada do dashboard operacional em `observability/datadog/dashboard-operacao.json` conforme `contracts/dashboards.md`
 - [x] T031 [P] [US3] Criar definição versionada do dashboard de OS em `observability/datadog/dashboard-ordens-servico.json` conforme `contracts/dashboards.md`
 - [x] T032 [US3] Criar procedimento de aplicação/exportação dos dashboards em `docs/operations/datadog-dashboards.md` sem depender exclusivamente de edição manual não rastreada
-- [ ] T033 [US3] Aplicar os dashboards somente na conta/ambiente autorizado e validar consultas por MCP/API em `docs/operations/observability-validation.md`
-- [ ] T034 [US3] Capturar evidências não sensíveis ou registrar impossibilidade de captura em `docs/submission/observabilidade-fase-3.md`
+- [x] T033 [US3] Aplicar os dashboards somente na conta/ambiente autorizado e validar consultas por MCP/API em `docs/operations/observability-validation.md`
+- [x] T034 [US3] Capturar evidências não sensíveis ou registrar impossibilidade de captura em `docs/submission/observabilidade-fase-3.md`
 
 **Checkpoint US3**: os dois painéis mínimos podem ser abertos e explicados durante a demonstração.
 

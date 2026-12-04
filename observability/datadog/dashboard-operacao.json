@@ -8,14 +8,8 @@
     "unit": "day",
     "value": 1
   },
-  "is_read_only": false,
   "notify_list": [],
-  "tags": [
-    "project:garage-flow",
-    "service:garage-flow",
-    "env:homologacao",
-    "managed-by:repository"
-  ],
+  "tags": [],
   "template_variables": [
     {
       "name": "env",
@@ -80,7 +74,6 @@
           "max",
           "value"
         ],
-        "live_span": "4h",
         "requests": [
           {
             "response_format": "timeseries",
@@ -121,7 +114,6 @@
           "max",
           "value"
         ],
-        "live_span": "4h",
         "requests": [
           {
             "response_format": "timeseries",
@@ -167,7 +159,6 @@
           "max",
           "value"
         ],
-        "live_span": "4h",
         "requests": [
           {
             "response_format": "timeseries",
@@ -230,7 +221,6 @@
           "max",
           "value"
         ],
-        "live_span": "4h",
         "requests": [
           {
             "response_format": "timeseries",
@@ -271,7 +261,6 @@
           "max",
           "value"
         ],
-        "live_span": "4h",
         "requests": [
           {
             "response_format": "timeseries",
@@ -312,7 +301,6 @@
           "max",
           "value"
         ],
-        "live_span": "4h",
         "requests": [
           {
             "response_format": "timeseries",
@@ -366,7 +354,6 @@
           "max",
           "value"
         ],
-        "live_span": "4h",
         "requests": [
           {
             "response_format": "timeseries",
@@ -421,7 +408,6 @@
           "max",
           "value"
         ],
-        "live_span": "4h",
         "requests": [
           {
             "response_format": "timeseries",
@@ -476,7 +462,6 @@
           "max",
           "value"
         ],
-        "live_span": "4h",
         "requests": [
           {
             "response_format": "timeseries",
@@ -557,7 +542,6 @@
           "max",
           "value"
         ],
-        "live_span": "4h",
         "requests": [
           {
             "response_format": "timeseries",
@@ -598,7 +582,6 @@
           "max",
           "value"
         ],
-        "live_span": "4h",
         "requests": [
           {
             "response_format": "timeseries",
@@ -639,7 +622,6 @@
           "max",
           "value"
         ],
-        "live_span": "4h",
         "requests": [
           {
             "response_format": "timeseries",
@@ -689,7 +671,6 @@
           "max",
           "value"
         ],
-        "live_span": "4h",
         "requests": [
           {
             "response_format": "timeseries",
@@ -739,7 +720,6 @@
           "max",
           "value"
         ],
-        "live_span": "4h",
         "requests": [
           {
             "response_format": "timeseries",
@@ -780,7 +760,6 @@
           "max",
           "value"
         ],
-        "live_span": "4h",
         "requests": [
           {
             "response_format": "timeseries",
@@ -830,7 +809,6 @@
           "max",
           "value"
         ],
-        "live_span": "4h",
         "requests": [
           {
             "response_format": "timeseries",

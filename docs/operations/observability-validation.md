@@ -491,3 +491,50 @@ Complementos:
 - A ausência de telemetria foi detectável pela falta de novos pontos nas métricas essenciais durante a janela em que o node Agent estava removido.
 - O retorno foi observado aproximadamente dois segundos após o DaemonSet reportar pronto (`15:10:14Z` → primeiro ponto `15:10:16Z`) e confirmado por logs/métricas de aplicação.
 - Este teste valida o comportamento de ausência/retorno de coleta, mas **não** valida o disparo do monitor correspondente, porque T038 ainda está bloqueado pela ausência de application key/canal de escrita Datadog.
+
+---
+
+## Aplicação controlada em Datadog — percentis, dashboards e monitores (2026-12-04)
+
+**Autorização/escopo**: o responsável forneceu uma application key fora do chat, salva localmente fora do repositório. O valor não foi impresso, commitado nem copiado para artefatos. A API key existente no cofre AWS foi lida sem exposição. Todas as escritas foram restritas a recursos com prefixo `Garage Flow —` ou às duas métricas `garage_flow.*`; nenhum recurso DossiVerde foi alterado.
+
+### Percentile aggregations
+
+- `garage_flow.http_server_requests_seconds`: tag configuration criada com `metric_type=distribution`, `include_percentiles=true` e tags controladas `env/exception/method/outcome/project/service/status/uri/version`.
+- `garage_flow.service_order_status_duration_seconds`: tag configuration criada com `metric_type=distribution`, `include_percentiles=true` e tags controladas `env/project/service/status/version`.
+- As consultas `p50:`/`p95:` deixaram de retornar `missing_aggregation`. Em compensação, até `2026-12-04T15:42Z` ainda retornavam 0 séries, enquanto `avg:`/`max:`/`count:` da mesma distribuição retornavam dados do tráfego novo. Isso indica ativação sintática/configuração criada, mas a formação dos percentis ainda estava pendente de propagação ou de uma limitação da conversão de buckets Prometheus; reconsultar antes de declarar os widgets p50/p95 plenamente validados.
+
+### Dashboards aplicados
+
+As definições versionadas precisaram de três correções de compatibilidade com a API atual antes de aplicar:
+
+1. remover `is_read_only`, atributo descontinuado;
+2. remover tags arbitrárias do metadata do dashboard porque a API atual restringe esse campo; a segregação continua pelo prefixo `Garage Flow —` e pelas tags nas consultas;
+3. remover `live_span` dos widgets timeseries, propriedade não aceita pelo schema atual.
+
+Recursos criados:
+
+| Dashboard | ID Datadog | Resultado |
+| --- | --- | --- |
+| `Garage Flow — Operação` | `4i5-cy6-etf` | criado com status 200 |
+| `Garage Flow — Ordens de serviço` | `ixm-ed8-7th` | criado com status 200 |
+
+Consultas centrais já haviam sido validadas por API/MCP para logs, traces, métricas customizadas, CPU/memória e HPA. Percentis seguem com a ressalva acima.
+
+### Monitores validados e aplicados
+
+Todos os nove payloads de `observability/datadog/monitors.json` passaram por `POST /api/v1/monitor/validate` com status 200 antes da aplicação. Isso validou inclusive a sintaxe `percentile(last_15m):p95:` como evaluation aggregation de monitor.
+
+| Monitor | ID | Estado inicial observado |
+| --- | ---: | --- |
+| falha crítica de notificação por lease expirado | 351407014 | No Data |
+| falhas repetidas de entrega de notificação | 351407017 | No Data |
+| taxa elevada de erros HTTP 5xx | 351407019 | OK |
+| latência p95 elevada em endpoints críticos | 351407042 | No Data |
+| saturação de CPU do workload | 351407048 | OK |
+| saturação de memória do workload | 351407050 | Alert |
+| reinicializações anormais de pods | 351407052 | OK |
+| ausência de telemetria essencial da aplicação | 351407056 | OK |
+| crescimento de erros de integração externa | 351407058 | No Data |
+
+O estado `Alert` de memória é uma detecção real do workload local com requests pequenos; como ainda não há destinatário configurado, ele não notificou ninguém. Os monitores foram aplicados sem canal/destinatário porque o responsável ainda não escolheu o canal Garage Flow. Portanto T038 **não** pode ser marcada como concluída até configurar esse canal fora do repositório e revisar o estado final.
