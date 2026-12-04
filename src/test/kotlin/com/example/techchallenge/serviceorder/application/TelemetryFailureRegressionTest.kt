@@ -6,6 +6,7 @@ import com.example.techchallenge.serviceorder.domain.model.ServiceOrderStatus
 import com.example.techchallenge.serviceorder.domain.serviceOrder
 import com.example.techchallenge.serviceorder.infrastructure.observability.MicrometerServiceOrderTelemetry
 import com.example.techchallenge.shared.domain.ClockProvider
+import com.example.techchallenge.shared.domain.CustomerId
 import com.example.techchallenge.shared.domain.ServiceOrderId
 import io.micrometer.core.instrument.Counter
 import io.micrometer.core.instrument.MeterRegistry
@@ -42,8 +43,10 @@ class TelemetryFailureRegressionTest {
 
         override fun findById(id: ServiceOrderId): ServiceOrder? = stored
         override fun findByIdForUpdate(id: ServiceOrderId): ServiceOrder? = stored
+        override fun findOwnedById(id: ServiceOrderId, customerId: CustomerId): ServiceOrder? = null
         override fun findByTrackingHash(id: ServiceOrderId, trackingTokenHash: String, now: Instant): ServiceOrder? = null
         override fun list(status: com.example.techchallenge.serviceorder.domain.model.ServiceOrderStatus?, page: Int, size: Int) = throw UnsupportedOperationException()
+        override fun listOwned(customerId: CustomerId, status: com.example.techchallenge.serviceorder.domain.model.ServiceOrderStatus?, page: Int, size: Int) = throw UnsupportedOperationException()
         override fun listActive(page: Int, size: Int) = throw UnsupportedOperationException()
         override fun executionHistory(from: Instant, to: Instant) = throw UnsupportedOperationException()
     }

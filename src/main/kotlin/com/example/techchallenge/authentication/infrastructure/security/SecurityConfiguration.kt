@@ -64,6 +64,7 @@ class SecurityConfiguration {
                 "/swagger-ui.html",
             ).permitAll()
                 .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
+                .requestMatchers("/api/v1/customer/service-orders", "/api/v1/customer/service-orders/**").hasRole("CUSTOMER")
                 .anyRequest().denyAll()
         }
         .oauth2ResourceServer {

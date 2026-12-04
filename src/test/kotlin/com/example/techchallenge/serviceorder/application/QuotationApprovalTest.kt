@@ -12,6 +12,7 @@ import com.example.techchallenge.serviceorder.domain.model.ServiceOrderStatus
 import com.example.techchallenge.serviceorder.domain.serviceOrder
 import com.example.techchallenge.shared.api.PageResponse
 import com.example.techchallenge.shared.domain.ClockProvider
+import com.example.techchallenge.shared.domain.CustomerId
 import com.example.techchallenge.shared.domain.ResourceNotFoundException
 import com.example.techchallenge.shared.domain.ServiceOrderId
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -65,11 +66,18 @@ private class ApprovalFakeOrderRepository(private var order: ServiceOrder) : Ser
 
     override fun findById(id: ServiceOrderId): ServiceOrder? = order.takeIf { it.id == id }
     override fun findByIdForUpdate(id: ServiceOrderId): ServiceOrder? = findById(id)
+    override fun findOwnedById(id: ServiceOrderId, customerId: CustomerId): ServiceOrder? =
+        order.takeIf { it.id == id && it.customerId == customerId }
     override fun findByTrackingHash(id: ServiceOrderId, trackingTokenHash: String, now: Instant): ServiceOrder? =
         order.takeIf { it.id == id && it.trackingTokenHash == trackingTokenHash && it.trackingRevokedAt == null && it.trackingExpiresAt!!.isAfter(now) }
 
     override fun list(status: ServiceOrderStatus?, page: Int, size: Int): PageResponse<ServiceOrder> =
         PageResponse(listOf(order), page, size, 1, 1)
+
+    override fun listOwned(customerId: CustomerId, status: ServiceOrderStatus?, page: Int, size: Int): PageResponse<ServiceOrder> {
+        val content = listOf(order).filter { it.customerId == customerId && (status == null || it.status == status) }
+        return PageResponse(content, page, size, content.size.toLong(), if (content.isEmpty()) 0 else 1)
+    }
 
     override fun listActive(page: Int, size: Int): PageResponse<ServiceOrder> = list(null, page, size)
 
