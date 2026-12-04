@@ -1,5 +1,7 @@
 # Infraestrutura AWS — proposta inicial
 
+> **Status em 2026-12-04:** a infraestrutura AWS original da fase 2 foi removida por decisão de custo. Este documento descreve o desenho Terraform e os procedimentos para uma eventual reconstrução autorizada; ele **não** é inventário de recursos ativos. A validação de observabilidade da fase 3 ocorreu em cluster local kind e não comprova EKS, RDS, API Gateway, Lambda ou integração AWS-Datadog reais. Nenhum `apply`, `destroy`, `state mv`, backup ou criação de integração deve ocorrer sem autorização explícita, revisão de custos e confirmação da conta/estado corretos.
+
 O Terraform descreve VPC em duas zonas, sub-redes privadas e públicas, um NAT gateway, EKS com dois nós gerenciados, RDS PostgreSQL privado e senha mestra gerenciada pela AWS, e repositório ECR. A opção padrão de RDS é Single-AZ e um único NAT é um ponto de falha; habilitar Multi-AZ e redundância de rede exige custo adicional. O período de backup automático padrão é de um dia (`db_backup_retention_days`); sete dias foram recusados nesta conta gratuita, e esse valor foi provisionado e validado. Zero desativa backups automáticos e recuperação pontual. A configuração econômica foi validada no ambiente de demonstração e não deve ser tratada como topologia de produção altamente disponível.
 
 O módulo EKS está configurado com `enable_irsa = false`, pois esta conta bloqueou provedores OIDC do IAM.
@@ -87,6 +89,28 @@ Para validar o RDS sem passar pela API, aplique `k8s/demo/rds-validation.yaml`. 
 
 Há cobrança por EKS, nós EC2, NAT, RDS, armazenamento, segredos e tráfego. Planejar remoção após a demonstração sem excluir dados necessários: a proteção de exclusão do RDS e o snapshot final exigem decisão explícita. Nenhum recurso é criado apenas por adicionar estes arquivos.
 
+## Observabilidade Datadog — limites, permissões e desativação
+
+O Terraform deste diretório **não** instala o Datadog Agent, não aplica dashboards/monitores e não guarda chaves Datadog. Em uma reconstrução futura, a ordem segura é: provisionar/revisar a infraestrutura AWS; implantar o workload; instalar o Agent por Helm conforme `docs/operations/datadog-agent-install.md`; somente então aplicar ou reconciliar os artefatos versionados de `observability/datadog/` com credenciais externas.
+
+Permissões envolvidas, sempre mediante autorização explícita:
+
+- Terraform/AWS: permissões de leitura/planejamento e escrita nos recursos AWS revisados, acesso ao backend remoto do state e ao cluster criado;
+- Kubernetes: permissão cluster-wide para namespace/secret, release Helm, `DaemonSet`, `ClusterRole`/`ClusterRoleBinding` e webhooks do Admission Controller;
+- Datadog: API key e application key fornecidas fora do repositório, restritas a recursos `Garage Flow —`, `project:garage-flow` e às métricas `garage_flow.*` documentadas;
+- integração AWS-Datadog futura: role/stack separados, com escopo de leitura revisado para somente RDS, API Gateway e Lambda necessários.
+
+Custos são duplos e independentes. AWS cobra EKS, nós, NAT, RDS, armazenamento, segredos, gateway, logs e tráfego enquanto existirem. Datadog pode cobrar hosts/containers, custom metrics/distribuições, logs e spans mesmo quando o cluster é local. A validação da fase 3 usou kind local para evitar custo AWS de compute, mas ainda enviou telemetria à organização Datadog compartilhada; os controles e gatilhos estão em `docs/operations/datadog-cost-cardinality-review.md`.
+
+Desativação segura em uma infraestrutura futura:
+
+1. preservar evidências, snapshots/state e decisões de retenção antes de remover qualquer recurso;
+2. parar tráfego de validação e manter `NOTIFICATIONS_ENABLED=false`, salvo decisão operacional contrária;
+3. remover primeiro a instrumentação/coleta conforme `docs/operations/datadog-agent-install.md`, sem apagar recursos DossiVerde;
+4. revisar e remover individualmente eventuais integrações/roles Datadog criadas fora deste Terraform;
+5. somente depois revisar `terraform plan/destroy` da infraestrutura AWS, com proteção de RDS, snapshot final, state, logs e imagens tratados explicitamente;
+6. dashboards/monitores remotos não são destruídos pelo Terraform; preservá-los para avaliação ou removê-los individualmente após autorização, nunca por exclusão em massa de prefixo.
+
 ## Backup do Terraform state (obrigatório antes da separação de repositórios)
 
 A fase 3 divide este state monolítico em dois states (`garage-flow-infra-database` e `garage-flow-infra-kubernetes`). Antes de qualquer `terraform state mv`, importação ou remoção de endereço, é **obrigatório** executar backup externo e versionado do state atual.
@@ -107,7 +131,9 @@ Regras obrigatórias:
 - um novo backup é exigido imediatamente antes de cada migração de endereços (T032 e T036 da spec 004), além do backup inicial;
 - o bucket versionado já preserva versões históricas do objeto, mas isso **não** substitui a cópia externa local exigida aqui.
 
-**Status em 2026-12-03**: procedimento criado e diretório seguro preparado; execução **pendente** porque a sessão do perfil `garage-flow` expirou e `aws login` exige reautenticação interativa do responsável. Nenhum `state mv` pode ocorrer antes deste backup.
+**Status histórico em 2026-12-03**: procedimento criado e diretório seguro preparado; execução ficou pendente porque a sessão do perfil `garage-flow` expirou e `aws login` exigia reautenticação interativa do responsável.
+
+**Reavaliação em 2026-12-04**: o projeto AWS original foi removido por custo. Não executar `aws login`, este script ou qualquer `state mv` como rotina. Antes de retomar a separação de repositórios, o responsável precisa confirmar se o bucket/state antigo ainda existem, se um backup continua sendo aplicável e qual conta/backend será usada; somente então um novo plano de backup autorizado deve ser executado.
 
 ## Encerramento do ambiente
 

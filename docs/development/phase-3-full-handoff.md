@@ -408,3 +408,52 @@ configurar canais, confirmar nomes/tags/consultas na validação controlada.
 Pendência externa bloqueada aguardando o responsável: reautenticação AWS na
 conta 361659539017 para backup do Terraform state (spec 004 T004).
 ```
+
+---
+
+## Sessão 9 — fechamento final da spec 003: T045/T051 concluídas (2026-12-04)
+
+**Estado ao final da sessão, antes do commit final desta seção:** branch `feature/fase3-observabilidade-datadog`, todas as tarefas `T001`–`T051` da spec 003 marcadas concluídas; as alterações de documentação/validação ainda estavam no working tree aguardando commit/push final.
+
+### O que esta sessão fez
+
+- Confirmou branch/HEAD/working tree e fez push sem force dos dois commits que estavam pendentes: `97e07a8` e `bb2d5b1`.
+- Concluiu T045 atualizando `README.md`, `docs/development/phase-3-datadog-handoff.md` e `infra/README.md` com permissões, custos, estado final validado e procedimento seguro de desativação.
+- Executou T051 em modo somente leitura:
+  - revalidou remotamente os dashboards `4i5-cy6-etf` e `ixm-ed8-7th`;
+  - confirmou as queries minúsculas `in_diagnosis,in_execution,finished` no dashboard de OS;
+  - revalidou os nove monitores `Garage Flow —` com `project:garage-flow` e canal externo não versionado;
+  - confirmou `default_zero` e estado `OK` nos monitores esparsos `351407014`, `351407017` e `351407058`;
+  - registrou que `351407050` (memória) estava `Warn` em `19:37Z` por uso real do workload kind, sem invalidar T039/T040.
+- Corrigiu documentação de estado atual que ainda dizia que T038/T039/reconciliação estavam pendentes; seções históricas datadas em `observability-validation.md` foram preservadas como histórico.
+- Atualizou `specs/003-observabilidade-datadog/checklists/requirements.md` com matriz final de US1–US5 e SC-001–SC-008, incluindo ressalvas aceitas/documentadas.
+- Marcou T051 como concluída em `specs/003-observabilidade-datadog/tasks.md`.
+
+### Verificações finais executadas nesta sessão
+
+- Parse dos três JSONs Datadog: aprovado.
+- `git diff --check`: aprovado.
+- `scripts/validate-k8s-observability.sh`: aprovado com 68 verificações.
+- Validação estática adicional de dashboards/monitores/privacidade/documentos obrigatórios: aprovada.
+- Não houve alteração de código nesta sessão; as regressões Gradle anteriormente registradas permanecem a evidência aplicável: `./gradlew clean test` com 131 testes/0 falhas e `./gradlew build koverVerify` aprovado.
+
+### Estado remoto Datadog final relevante
+
+- Dashboards preservados para avaliação: `Garage Flow — Operação` (`4i5-cy6-etf`) e `Garage Flow — Ordens de serviço` (`ixm-ed8-7th`).
+- Nove monitores `Garage Flow —` preservados; credenciais e destinatário externo não estão no repositório.
+- A tag remota/versionada `notification-channel:pending-t038` é cosmética/histórica. Ela não indica canal ausente; alterá-la exigiria reconciliação remota separada e explicitamente autorizada.
+- Nenhum recurso DossiVerde foi alterado.
+
+### Ressalvas finais que não devem ser apagadas
+
+- T029/T033/T039/T040 foram validados em **kind local** `garage-flow-obs`, não em EKS. Não apresentar como validação AWS/EKS.
+- RDS, API Gateway, Lambda authorizer, Secrets Store CSI real e integração AWS-Datadog seguem sem validação porque a infraestrutura AWS original foi removida por custo.
+- Não foi executado um teste dedicado de reinicialização de pod apenas para o cenário de restart; monitor/query foram validados, mas a falha específica não foi exercitada.
+- O cluster kind `garage-flow-obs` e o sink `mailpit-t039` continuam preservados por escolha do responsável; não remover sem confirmação.
+- Containers legados `tech-challenge-*` podem continuar rodando; não usar/parar/apagar sem autorização.
+- Não criar infraestrutura AWS nem executar `aws login` sem autorização explícita.
+- Para desativação futura, seguir `docs/development/phase-3-datadog-handoff.md`: revisar recursos individualmente, preferir preservar dashboards/monitores durante avaliação, não tocar em DossiVerde e revogar somente chaves dedicadas depois do fim da coleta.
+
+### Próximo passo operacional
+
+Criar commit final das alterações de T045/T051/documentação e fazer push normal para `origin/feature/fase3-observabilidade-datadog`, sem force push. Depois disso, a spec 003 estará completa; qualquer trabalho futuro deve ser tratado como nova feature/fatia, especialmente migração corporativa, validação EKS real e entrega audiovisual.

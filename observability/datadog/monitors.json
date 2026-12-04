@@ -2,15 +2,14 @@
   "schema_version": "garage-flow.monitors.v1",
   "site": "datadoghq.com",
   "default_env": "homologacao",
-  "status": "applied_with_email_channel_not_versioned_sparse_recovery_fix_pending_remote",
+  "status": "applied_reconciled_with_email_channel_not_versioned",
   "application_notes": [
-    "Aplicar somente após autorização explícita em T038.",
-    "Os objetos em monitors[].payload são corpos de POST /api/v1/monitor; metadados locais ficam fora do payload.",
-    "Nenhum destinatário externo está configurado porque o canal de alerta ainda não foi decidido; configurá-lo fora do repositório em T038.",
-    "Consultas complexas devem ser validadas na conta autorizada antes da falha controlada, especialmente a taxa 5xx com volume mínimo e restarts por monotonic_diff.",
-    "Aplicados em 2026-12-04 somente com prefixo Garage Flow —; queries validadas individualmente. Nenhum destinatário externo foi configurado porque o canal Garage Flow ainda não foi escolhido; T038 permanece pendente até essa configuração fora do repositório.",
-    "Canal de e-mail escolhido pelo responsável foi configurado diretamente nos monitores em 2026-12-04; endereço propositalmente não versionado.",
-    "Em 2026-12-04, a falha controlada T039 mostrou que contadores OpenMetrics esparsos deixam de reportar após a correção; sem `default_zero`, a avaliação é ignorada e o monitor preserva Alert/Warn. As três queries de falhas de notificação/integração foram corrigidas localmente, mas os monitores remotos ainda precisam de PUT autorizado e revalidação."
+    "Aplicar ou reconciliar somente após autorização explícita; os objetos em monitors[].payload são corpos de POST /api/v1/monitor e metadados locais ficam fora do payload.",
+    "Nenhum destinatário externo é versionado. O canal de e-mail escolhido pelo responsável foi configurado diretamente nos monitores remotos em 2026-12-04; uma reaplicação futura deve preservar ou mesclar esse canal externo em vez de apagá-lo.",
+    "Consultas complexas foram validadas na conta autorizada em 2026-12-04, incluindo taxa 5xx com volume mínimo, latência por evaluation aggregation e restarts por monotonic_diff.",
+    "Aplicados em 2026-12-04 somente com prefixo Garage Flow — e tags project/service/env. Nove monitores existem na organização compartilhada; nenhum recurso DossiVerde foi alterado.",
+    "A falha controlada T039 mostrou que contadores OpenMetrics esparsos deixam de reportar após a correção; sem default_zero, a avaliação é ignorada e o monitor preserva Alert/Warn. As queries de lease_expired, delivery_failed e integration_errors foram reconciliadas remotamente com default_zero e terminaram OK em 2026-12-04T18:27Z.",
+    "A tag notification-channel:pending-t038 permanece nos payloads/remotos aplicados por compatibilidade histórica, mas não representa mais uma pendência operacional depois da configuração externa do canal; revisar essa tag somente em uma reconciliação futura explicitamente autorizada."
   ],
   "monitors": [
     {

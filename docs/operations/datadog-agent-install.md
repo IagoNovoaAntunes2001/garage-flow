@@ -1,6 +1,6 @@
 # Datadog Agent no Kubernetes — instalação autorizada
 
-**Status em 2026-12-03:** somente artefatos versionados foram preparados. **Nenhum agente foi instalado** e nenhum recurso de cluster, AWS ou Datadog foi alterado. A execução dos comandos deste documento é uma ação externa e exige autorização explícita do responsável imediatamente antes da execução.
+**Status em 2026-12-04:** os artefatos foram aplicados e validados somente no cluster local descartável `garage-flow-obs` (contexto kubectl `kind-garage-flow-obs`). Nenhum agente foi instalado em EKS/AWS e a validação kind não substitui validação futura em EKS. A execução dos comandos deste documento em qualquer cluster é uma ação externa e exige autorização explícita do responsável imediatamente antes da execução.
 
 ## Versões revisadas e fixadas
 

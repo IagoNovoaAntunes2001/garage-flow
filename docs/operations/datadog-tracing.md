@@ -1,6 +1,6 @@
 # Tracing e correlação Datadog
 
-**Status em 2026-12-03:** configuração local/versionada. A confirmação real em homologação/Datadog depende de T029 e está bloqueada até autorização explícita.
+**Status em 2026-12-04:** configuração validada no cluster local descartável `garage-flow-obs` e na organização Datadog autorizada. Foram observados init containers, unified tags, logs com identificadores Datadog e spans com `correlation_id`; a validação não cobre EKS/API Gateway/Lambda reais.
 
 ## Arquitetura configurada
 

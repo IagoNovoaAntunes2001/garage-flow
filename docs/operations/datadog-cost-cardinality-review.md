@@ -1,7 +1,7 @@
 # Revisão de custo e cardinalidade Datadog
 
 **Data:** 2026-12-03
-**Status:** revisão local/versionada. Consumo real em Plan & Usage só pode ser confirmado em T029/T033/T038 com autorização.
+**Status em 2026-12-04:** revisão aplicada na validação kind/Datadog. O consumo observado foi registrado em `observability-validation.md` como ordem de grandeza em organização compartilhada; Plan & Usage/Billing continua sendo a fonte autoritativa antes de nova coleta contínua.
 
 ## Decisões de contenção já aplicadas
 

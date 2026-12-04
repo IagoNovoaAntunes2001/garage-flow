@@ -107,7 +107,7 @@
 - [x] T042 [P] [US5] Revisar custo/cardinalidade das métricas coletadas e registrar lista aprovada em `docs/operations/datadog-cost-cardinality-review.md`
 - [x] T043 [P] [US5] Documentar sampling de traces, correlação logs/traces e limitações conhecidas em `docs/operations/datadog-tracing.md`
 - [x] T044 [US5] Consolidar evidências da implementação, dashboards, alertas e validações em `docs/submission/observabilidade-fase-3.md`
-- [ ] T045 [US5] Atualizar `README.md`, `docs/development/phase-3-datadog-handoff.md` e `infra/README.md` com instruções finais, permissões, custos e procedimento de desativação segura
+- [x] T045 [US5] Atualizar `README.md`, `docs/development/phase-3-datadog-handoff.md` e `infra/README.md` com instruções finais, permissões, custos e procedimento de desativação segura
 - [x] T046 [US5] Atualizar `specs/003-observabilidade-datadog/spec.md` e `specs/003-observabilidade-datadog/research.md` se decisões reais divergirem do planejado
 
 ## Fase 8: Polimento e validação cruzada
@@ -118,7 +118,7 @@
 - [x] T048 [P] Executar `./gradlew build koverVerify` e confirmar cobertura mínima exigida pela constituição
 - [x] T049 [P] Executar validação local Docker conforme `specs/003-observabilidade-datadog/quickstart.md`
 - [x] T050 [P] Revisar diff e logs de teste procurando segredos, tokens, documentos completos e endpoints públicos de Actuator
-- [ ] T051 Executar validação final de todos os critérios de aceite em `specs/003-observabilidade-datadog/spec.md` e atualizar `specs/003-observabilidade-datadog/checklists/requirements.md`
+- [x] T051 Executar validação final de todos os critérios de aceite em `specs/003-observabilidade-datadog/spec.md` e atualizar `specs/003-observabilidade-datadog/checklists/requirements.md`
 
 ## Dependências e ordem
 

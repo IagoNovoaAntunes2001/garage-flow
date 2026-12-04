@@ -58,8 +58,7 @@ Na configuração OpenMetrics do Agent 7.32+, counters são declarados **sem** o
 (exemplo: `garage_flow_service_orders`), embora o endpoint Prometheus continue expondo
 `garage_flow_service_orders_total`. O manifest renomeia as métricas customizadas para nomes curtos
 no namespace `garage_flow` — por exemplo, `garage_flow.service_orders.count` — para evitar duplicação
-`garage_flow.garage_flow_*` nas consultas. A confirmação real desses nomes depende da validação
-autorizada de T029; dashboards versionados devem usar essa convenção e registrar qualquer divergência.
+`garage_flow.garage_flow_*` nas consultas. Esses nomes foram confirmados na validação autorizada de T029 em 2026-12-03/04; dashboards versionados usam essa convenção e divergências futuras devem ser registradas.
 
 ### Cardinalidade — proibido como label de métrica
 

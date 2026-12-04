@@ -355,7 +355,7 @@ Escopo executado: fatia corretiva local recomendada antes de T029/T033/T038. **N
 ## Validação controlada T029 — Kubernetes/Datadog em cluster local descartável (2026-12-03)
 
 **Janela**: aproximadamente 23:05–23:32 UTC de 2026-12-03.
-**Ambiente**: cluster Kubernetes local descartável `kind-garage-flow-obs` (kind v0.30.0, Kubernetes v1.34.0), sem custo AWS de compute. Helm chart Datadog `3.279.0`, Agent/Cluster Agent `7.84.6`, tracer Java `v1.69.1`, versão implantada `obs-validation-20261203`.
+**Ambiente**: cluster Kubernetes local descartável `garage-flow-obs` (kind v0.30.0, Kubernetes v1.34.0), sem custo AWS de compute. Helm chart Datadog `3.279.0`, Agent/Cluster Agent `7.84.6`, tracer Java `v1.69.1`, versão implantada `obs-validation-20261203`.
 
 ### Contexto, autorização e limitações da execução
 
@@ -461,7 +461,7 @@ A tag correta do HPA em Kubernetes State Core é `horizontalpodautoscaler:garage
 
 ## Validação controlada T040 — ausência e retorno de telemetria (2026-12-04)
 
-**Ambiente**: mesmo cluster local descartável `kind-garage-flow-obs`, sem alteração em AWS/DossiVerde.
+**Ambiente**: mesmo cluster local descartável `garage-flow-obs`, sem alteração em AWS/DossiVerde.
 
 ### Execução
 
@@ -560,7 +560,7 @@ As duas tag configurations continuam com `metric_type=distribution` e `includePe
 
 ### Complemento com tráfego novo — percentis disponíveis; filtro do dashboard corrigido localmente (2026-12-04)
 
-**Ambiente:** somente o cluster kind `kind-garage-flow-obs`; `garage-flow-config.NOTIFICATIONS_ENABLED=false` confirmado antes e depois. Agent `3/3 Running`, dois checks OpenMetrics `[OK]`, dois pods do backend `1/1 Running`. O scrape da porta de management continha buckets de histogramas HTTP e de duração de OS com contadores não nulos. Não houve alteração de configuração no cluster ou no Datadog.
+**Ambiente:** somente o cluster kind `garage-flow-obs`; `garage-flow-config.NOTIFICATIONS_ENABLED=false` confirmado antes e depois. Agent `3/3 Running`, dois checks OpenMetrics `[OK]`, dois pods do backend `1/1 Running`. O scrape da porta de management continha buckets de histogramas HTTP e de duração de OS com contadores não nulos. Não houve alteração de configuração no cluster ou no Datadog.
 
 1. Entre `16:00:20Z` e `16:00:20Z`, foram feitas 15 requisições `POST /api/v1/auth/token` com corpo vazio `{}` e IDs `obs-percentile-20261204-01..15`: 15 respostas `400`, sem credenciais ou efeitos de negócio. Na consulta Datadog a partir de `15:55Z`, `p50`, `p95`, `avg` e `count` de `garage_flow.http_server_requests_seconds{service:garage-flow,env:homologacao,version:obs-validation-20261203}` passaram a retornar 1 série cada e pontos novos em `16:00:00Z`, `16:00:20Z` e `16:00:30Z`. As queries do dashboard por `uri` retornaram 7 séries. A ausência de percentis HTTP na reconsulta anterior **não persistiu** após tráfego novo.
 2. Foi criada uma OS fictícia no kind com serviço/cliente/veículo fictícios e **cliente sem e-mail**. Houve um erro local na extração do ID da resposta após o `201` de criação, sem rollback da OS; o ID foi localizado na listagem autenticada e o roteiro prosseguiu sem repetir a criação. A transição `RECEIVED -> IN_DIAGNOSIS` respondeu `200` em `16:02:13Z`; `p50/p95/avg/count` da duração `RECEIVED` chegaram ao Datadog em `16:02:20Z` (1 ponto, `p95` aproximadamente `15,80 s`). A transição `IN_DIAGNOSIS -> AWAITING_APPROVAL` respondeu `200` em `16:03:12Z`; sua duração chegou em `16:03:10Z` (1 ponto, `p95` aproximadamente `29,83 s`). Nenhum token, documento, ID de entidade ou destinatário foi impresso/registrado aqui. O worker estava desativado; a fila fictícia não foi processada.
@@ -576,7 +576,7 @@ As duas tag configurations continuam com `metric_type=distribution` e `includePe
 
 ### Execução parcial T039 — falha e recuperação do fluxo local; monitor ainda não recuperado (2026-12-04)
 
-O responsável autorizou especificamente o teste no kind, ciente de que o alerta Datadog **poderia enviar e-mail real**, e também a reconciliação restrita do dashboard de OS (esta última ainda não aplicada). A execução ficou restrita a `kind-garage-flow-obs` e aos monitores `Garage Flow —`. Nenhum recurso AWS ou DossiVerde foi alterado.
+O responsável autorizou especificamente o teste no kind, ciente de que o alerta Datadog **poderia enviar e-mail real**, e também a reconciliação restrita do dashboard de OS (esta última ainda não aplicada). A execução ficou restrita a `garage-flow-obs` e aos monitores `Garage Flow —`. Nenhum recurso AWS ou DossiVerde foi alterado.
 
 | Horário UTC | Evidência |
 | --- | --- |
@@ -629,3 +629,13 @@ Após autorização explícita do responsável, a sessão AWS local foi renovada
 - Métricas observadas no scrape interno: `garage_flow_service_orders_total=1.0`, transições `RECEIVED->IN_DIAGNOSIS=1.0` e `IN_DIAGNOSIS->AWAITING_APPROVAL=1.0`, contagens de duração `RECEIVED=1`/`IN_DIAGNOSIS=1` e `garage_flow_status_notifications_sent_total=1.0` via Mailpit local.
 - Privacidade: métricas sem documento completo, ID da OS, tracking token, correlation ID ou senha (`0` ocorrências). Logs sem documento completo em formato de CPF, senha local, JWT, menção a authorization ou tracking token (`0` ocorrências cada). Houve presença de ID técnico de OS em log, o que é permitido para investigação e não foi contado como dado sensível.
 - Nenhuma credencial Datadog/AWS foi usada; nenhum recurso externo foi alterado. T049 pode ser considerada concluída com a adaptação documentada de portas.
+
+### Revalidação final T051 — leitura Datadog e verificações locais (2026-12-04)
+
+**Horário:** aproximadamente `19:37Z`. **Resultado:** validação final concluída em modo somente leitura; nenhum recurso AWS/Kubernetes/Datadog foi alterado.
+
+- Releitura dos dashboards confirmou `Garage Flow — Operação` (`4i5-cy6-etf`, 21 widgets) e `Garage Flow — Ordens de serviço` (`ixm-ed8-7th`, 11 widgets), ambos com template variables `env`, `service` e `version`. O painel de OS contém `in_diagnosis,in_execution,finished` e não contém o filtro antigo em maiúsculas.
+- Releitura dos nove monitores confirmou presença, tag `project:garage-flow` e configuração de canal externo fora do repositório. Os três monitores de contadores esparsos (`351407014`, `351407017`, `351407058`) mantêm `default_zero` e estavam `OK`. O monitor de memória `351407050` estava `Warn` na reconsulta final, sinal operacional real do workload kind; isso não altera a conclusão de T039/T040.
+- A tag remota `notification-channel:pending-t038` continua presente por compatibilidade com os monitores originalmente aplicados. Ela é cosmética/histórica e não representa pendência de canal; alterá-la exigiria reconciliação remota separada e não foi feita.
+- Verificações finais locais passaram: parse dos três JSONs Datadog, `git diff --check` e `scripts/validate-k8s-observability.sh` com 68 verificações.
+- O resultado consolidado dos critérios de aceite e as ressalvas finais estão em `specs/003-observabilidade-datadog/checklists/requirements.md`, seção “Validação final T051”.

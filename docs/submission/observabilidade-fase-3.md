@@ -1,7 +1,7 @@
 # Evidências de observabilidade — Garage Flow fase 3
 
 **Data de consolidação**: 2026-12-04
-**Ambiente de evidência**: cluster Kubernetes local descartável `kind-garage-flow-obs`, Datadog US1 organização compartilhada, segregação por `Garage Flow —`, `service:garage-flow`, `env:homologacao`, `version:obs-validation-20261203`.
+**Ambiente de evidência**: cluster Kubernetes local descartável `garage-flow-obs`, Datadog US1 organização compartilhada, segregação por `Garage Flow —`, `service:garage-flow`, `env:homologacao`, `version:obs-validation-20261203`.
 
 Este arquivo consolida somente evidências não sensíveis. Não contém segredos, tokens, documentos completos, e-mails ou IDs de ordens/clientes. A evidência operacional detalhada está em `docs/operations/observability-validation.md`.
 
