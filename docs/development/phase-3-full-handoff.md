@@ -1,6 +1,6 @@
 # Handoff — fase 3 completa do Garage Flow
 
-**Data**: 2026-12-04 (sessão 7 — dashboards/monitores aplicados; canal de alerta e dados p50/p95 ainda pendentes)
+**Data**: 2026-12-04 (sessão 7 — T038 concluída; dados p50/p95 ainda pendentes)
 **Workspace correto**: `/Users/yasminramosnovoa/AndroidStudioProjects/garage-flow`
 **Branch atual**: `feature/fase3-observabilidade-datadog`
 **Origem**: clone de `https://github.com/IagoNovoaAntunes2001/garage-flow.git`
@@ -14,6 +14,13 @@
 
 **Fase**: spec 003 T001–T028 e T030–T032/T035–T037/T041–T043 concluídas e validadas em artefatos locais/versionados. Os achados estáticos 1–4 da sessão 6 foram corrigidos e publicados no commit `9822e5d` (`fix: corrigir lacunas estáticas de observabilidade`); o achado 5 virou pré-requisito documentado de T029. T029, T033, T034 e T038–T040 permanecem pendentes porque exigem conta Datadog, cluster, canal externo, aplicação real ou falha controlada. O responsável autorizou as pendências externas nesta sessão, exceto tocar em recursos DossiVerde; entretanto a execução de T029 está temporariamente bloqueada pela reautenticação AWS interativa do profile `garage-flow` e pela disponibilização/verificação segura das credenciais Datadog.
 **O trabalho foi commitado e a branch foi publicada no remoto.** Antes de qualquer nova alteração, confirmar `git status --short --branch` e `git log --oneline -3`. Não apagar, não resetar e não usar `git clean` em trabalho alheio.
+
+### Sessão 7e — canal de alerta configurado (2026-12-04)
+
+- O responsável escolheu seu e-mail como canal e forneceu o endereço no chat. Ele foi configurado diretamente nos 9 monitores `Garage Flow —`; **não foi versionado**. Todos os PUTs retornaram 200 e T038 foi marcada. Commit `3cc1219`.
+- Atenção: o monitor de memória já estava em `Alert`; pode chegar e-mail real desse alerta local. Isso não é T039.
+- `p50/p95` ainda sem séries em `15:47Z`, apesar de `includePercentiles=true`. Reconsultar mais tarde; se persistir, investigar limitação de buckets OpenMetrics/DDSketch.
+- Próximas pendências: T039 falha controlada, revalidação percentis, T044/T045/T046/T049/T051. Cluster kind segue rodando.
 
 ### Sessão 7d — application key, percentis, dashboards e monitores (2026-12-04)
 
