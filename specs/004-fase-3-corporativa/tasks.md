@@ -29,19 +29,19 @@
 - [x] T010 CONCLUÍDO 2026-12-04: proteção de `main` e `develop` verificada nos quatro repositórios com PR obrigatório, checks `build`/`branch-policy`, `strict=true`, sem force push/deletion e enforce admins; evidência em `docs/operations/repository-access.md`.
 - [ ] T011 PARCIAL 2026-12-04: convites com permissão `push`/`write` foram enviados para `soat-architecture` nos quatro repositórios, mas ainda constam pendentes de aceite; confirmar colaborador antes de marcar como concluída. Evidência em `garage-flow:docs/operations/repository-access.md`.
 - [x] T012 CONCLUÍDO 2026-12-04: skeletons de CI/CD criados e integrados nos três novos repositórios pela PR #1 de cada repo, com validações locais, Terraform fmt/validate/plan sem backend/credenciais e sem apply.
-- [ ] T013 Definir convenção única de tags/nomes de ambiente em todos os repositórios, incluindo `project=garage-flow`, `env=homologacao|producao`, owner e cost center quando aplicável.
+- [x] T013 CONCLUÍDO 2026-12-04: convenção única definida em `docs/architecture/phase-3-tagging.md` com `project=garage-flow`, `env=homologacao|producao|shared`, `owner=garage-flow-team`, `cost-center=fiap-soat`, `service` e regras de nomes/states; defaults aplicados aos skeletons Terraform dos três novos repositórios.
 
 ## Fase 3 — História 1: autenticação de cliente por CPF (P1)
 
 **Teste independente**: CPF válido/ativo recebe JWT; CPF inválido, inexistente ou inativo não recebe; rotas sensíveis rejeitam token inválido e impedem acesso a dados de outro cliente.
 
-- [ ] T014 [US1] Especificar contrato público do endpoint de autenticação CPF em `garage-flow-auth-lambda:docs/openapi-auth.yaml`, incluindo erros, rate limit esperado e formato do token.
-- [ ] T015 [P] [US1] Criar testes unitários de validação de CPF em `garage-flow-auth-lambda:tests/test_cpf_validation.py`, cobrindo formato, dígitos, máscara, nulos e entradas maliciosas.
-- [ ] T016 [US1] Implementar validação de CPF na function em `garage-flow-auth-lambda:src/` até os testes passarem, sem chamar banco para entrada inválida.
-- [ ] T017 [P] [US1] Criar testes de cliente inexistente/inativo/ativo em `garage-flow-auth-lambda:tests/test_customer_lookup.py` com fake/repositório controlado.
-- [ ] T018 [US1] Implementar acesso mínimo ao banco/secrets na Lambda, preferindo credencial read-only/escopo restrito e sem registrar CPF completo em logs.
-- [ ] T019 [P] [US1] Criar testes de emissão/validação JWT em `garage-flow-auth-lambda:tests/test_jwt_issue.py` para assinatura, expiração, issuer, audience, role e subject.
-- [ ] T020 [US1] Implementar emissão JWT de cliente sem incluir CPF completo quando identificador técnico for suficiente.
+- [x] T014 CONCLUÍDO 2026-12-04: contrato público especificado em `garage-flow-auth-lambda:docs/openapi-auth.yaml`, incluindo entrada, respostas 200/401/429/500, claims do token e expectativa de rate limit/privacidade.
+- [x] T015 CONCLUÍDO 2026-12-04: testes unitários de CPF criados e passando em `garage-flow-auth-lambda:tests/test_cpf_validation.py`, cobrindo formato, dígitos, máscara, nulos, unicode, quebra de linha e entradas maliciosas.
+- [x] T016 CONCLUÍDO 2026-12-04: validação estrita de CPF implementada em `garage-flow-auth-lambda:src/garage_flow_auth/cpf.py`; testes comprovam que entrada inválida não chama repositório nem dependências runtime.
+- [x] T017 CONCLUÍDO 2026-12-04: testes de cliente ativo/inexistente/inativo criados e passando em `garage-flow-auth-lambda:tests/test_customer_lookup.py` com fake/repositório controlado.
+- [x] T018 CONCLUÍDO 2026-12-04: acesso mínimo implementado com consulta parametrizada read-only de id/status e wiring lazy de Secrets Manager/PostgreSQL em `runtime.py`, sem logar CPF/segredos; validação de rede/IAM/deploy permanece em T021/T045.
+- [x] T019 CONCLUÍDO 2026-12-04: testes de emissão/validação JWT criados e passando em `test_jwt_issue.py`, cobrindo assinatura, expiração, issuer, audience, role, subject UUID e ausência de CPF.
+- [x] T020 CONCLUÍDO 2026-12-04: emissão JWT CUSTOMER implementada em `jwt_tokens.py` com subject UUID técnico, issuer/audience próprios, expiração curta e sem CPF completo nas claims.
 - [ ] T021 [US1] Criar empacotamento, configuração e Terraform da Lambda em `garage-flow-auth-lambda:infra/`, incluindo timeout, memória, VPC/rede quando necessário, secrets e logs com retenção controlada.
 - [ ] T022 [US1] Integrar endpoint público de autenticação CPF no API Gateway em `garage-flow-infra-kubernetes:terraform/gateway*` com rota explícita e sem exigir JWT prévio.
 - [ ] T023 [US1] Adaptar authorizer/API Gateway e/ou validação da aplicação para aceitar JWT CUSTOMER e rejeitar roles indevidas em rotas sensíveis.

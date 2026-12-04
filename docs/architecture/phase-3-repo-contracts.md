@@ -123,7 +123,9 @@ Regras:
 - Nenhum pipeline pode alterar recursos fora do escopo do seu repositório/state.
 - Reprovisionamento greenfield: não há state monolítico aproveitável confirmado; cada recurso será criado em exatamente um state novo via T029–T037, sem `state mv` do legado. Se backup antigo for localizado antes do primeiro apply, ele poderá ser usado somente para auditoria/inventário e prevenção de conflitos de nomes, mediante autorização explícita, e todo plan subsequente precisa estar sem destroy/recreate inesperado.
 
-## 7. Convenção de tags e nomes (refino da T013)
+## 7. Convenção de tags e nomes (T013)
+
+Detalhes e regras operacionais em `docs/architecture/phase-3-tagging.md`.
 
 | Tag/nome | Valor |
 | --- | --- |
@@ -131,7 +133,7 @@ Regras:
 | `env` | `homologacao` \| `producao` (recursos compartilhados usam `shared` quando não houver como separar) |
 | `service` (Datadog/telemetria) | `garage-flow` (app), `garage-flow-auth`, `garage-flow-notifications` |
 | `version` | commit SHA/imagem/tag — nunca `latest` como identificação final |
-| `owner`/`cost-center` | a definir na T013 antes do primeiro apply novo |
+| `owner` / `cost-center` | `garage-flow-team` / `fiap-soat` — aprovados em 2026-12-04; aplicar quando suportado |
 
 ## 8. Critérios de conformidade do contrato
 
