@@ -34,7 +34,7 @@ Este arquivo consolida somente evidências não sensíveis. Não contém segredo
 - A validação foi em kind local por decisão de custo; não valida EKS/CSI/RDS/API Gateway/Lambda reais.
 - A lacuna AWS-Datadog permanece até existir infraestrutura AWS autorizada.
 - Percentis ainda precisam de reconfirmação de dados antes de demonstrar widgets p50/p95 como preenchidos.
-- Monitores estão sem canal de notificação porque nenhum canal Garage Flow foi escolhido; não usar canal DossiVerde.
+- Monitores possuem canal de e-mail escolhido pelo responsável configurado diretamente no Datadog; endereço não é versionado e canal DossiVerde não foi usado.
 - O monitor de memória entrou em `Alert` no workload local, evidenciando funcionamento da avaliação, mas não houve notificação por ausência de destinatário.
 - Usage/billing indicou incremento bruto aproximado de 2,39 MiB de spans ingeridos na hora inicial da validação; interpretar como ordem de grandeza em organização compartilhada.
 

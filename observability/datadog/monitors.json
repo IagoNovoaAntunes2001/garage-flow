@@ -2,13 +2,14 @@
   "schema_version": "garage-flow.monitors.v1",
   "site": "datadoghq.com",
   "default_env": "homologacao",
-  "status": "applied_without_notification_channel",
+  "status": "applied_with_email_channel_not_versioned",
   "application_notes": [
     "Aplicar somente após autorização explícita em T038.",
     "Os objetos em monitors[].payload são corpos de POST /api/v1/monitor; metadados locais ficam fora do payload.",
     "Nenhum destinatário externo está configurado porque o canal de alerta ainda não foi decidido; configurá-lo fora do repositório em T038.",
     "Consultas complexas devem ser validadas na conta autorizada antes da falha controlada, especialmente a taxa 5xx com volume mínimo e restarts por monotonic_diff.",
-    "Aplicados em 2026-12-04 somente com prefixo Garage Flow —; queries validadas individualmente. Nenhum destinatário externo foi configurado porque o canal Garage Flow ainda não foi escolhido; T038 permanece pendente até essa configuração fora do repositório."
+    "Aplicados em 2026-12-04 somente com prefixo Garage Flow —; queries validadas individualmente. Nenhum destinatário externo foi configurado porque o canal Garage Flow ainda não foi escolhido; T038 permanece pendente até essa configuração fora do repositório.",
+    "Canal de e-mail escolhido pelo responsável foi configurado diretamente nos monitores em 2026-12-04; endereço propositalmente não versionado."
   ],
   "monitors": [
     {

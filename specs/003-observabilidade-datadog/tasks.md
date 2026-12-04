@@ -91,7 +91,7 @@
 - [x] T035 [P] [US4] Criar definições versionadas dos monitores obrigatórios em `observability/datadog/monitors.json` conforme `contracts/alerts.md`
 - [x] T036 [P] [US4] Criar runbook inicial de falhas de processamento/integração em `docs/operations/runbook-os-processing-failures.md`
 - [x] T037 [P] [US4] Criar runbook de indisponibilidade/latência/saturação em `docs/operations/runbook-application-health.md`
-- [ ] T038 [US4] Aplicar monitores na conta/ambiente autorizado e configurar canal de notificação sem escrever endereços/tokens sensíveis no repositório
+- [x] T038 [US4] Aplicar monitores na conta/ambiente autorizado e configurar canal de notificação sem escrever endereços/tokens sensíveis no repositório
 - [ ] T039 [US4] Executar falha controlada de notificação/integração, registrar disparo, causa, tempo de detecção e recuperação em `docs/operations/observability-validation.md`
 - [x] T040 [US4] Executar teste de ausência/retorno de telemetria ou documentar limitação de amostragem/coleta em `docs/operations/observability-validation.md`
 

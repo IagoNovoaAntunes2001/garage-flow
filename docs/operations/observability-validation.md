@@ -538,3 +538,9 @@ Todos os nove payloads de `observability/datadog/monitors.json` passaram por `PO
 | crescimento de erros de integração externa | 351407058 | No Data |
 
 O estado `Alert` de memória é uma detecção real do workload local com requests pequenos; como ainda não há destinatário configurado, ele não notificou ninguém. Os monitores foram aplicados sem canal/destinatário porque o responsável ainda não escolheu o canal Garage Flow. Portanto T038 **não** pode ser marcada como concluída até configurar esse canal fora do repositório e revisar o estado final.
+
+### Canal de notificação configurado
+
+Em `2026-12-04`, após escolha explícita do responsável, os nove monitores `Garage Flow —` foram atualizados com um único destinatário de e-mail fornecido por ele. O endereço não foi escrito no repositório. Todos os PUTs retornaram status 200 e o handle ficou presente nos monitores. Como o monitor de memória já estava em `Alert` antes da configuração, uma notificação pode ser gerada conforme a avaliação/renotificação do Datadog; isso deve ser interpretado como alerta real do workload local, não como falha controlada T039.
+
+Reconsulta de percentis em `15:47Z`: `p50`/`p95` continuavam sem séries apesar de `includePercentiles=true` e de `avg/max/count` terem dados. A hipótese pendente é atraso de propagação ou limitação da conversão de buckets; não declarar widgets percentis preenchidos até reconsulta posterior.
