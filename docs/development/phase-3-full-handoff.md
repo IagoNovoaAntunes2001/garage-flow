@@ -457,3 +457,11 @@ conta 361659539017 para backup do Terraform state (spec 004 T004).
 ### Próximo passo operacional
 
 Criar commit final das alterações de T045/T051/documentação e fazer push normal para `origin/feature/fase3-observabilidade-datadog`, sem force push. Depois disso, a spec 003 estará completa; qualquer trabalho futuro deve ser tratado como nova feature/fatia, especialmente migração corporativa, validação EKS real e entrega audiovisual.
+
+---
+
+## Encaminhamento após a spec 003 — handoff de implementação corporativa
+
+Em 2026-12-04 foi criado `docs/development/phase-3-corporate-implementation-handoff.md`, específico para implementar as pendências da spec 004 mesmo com custos AWS/Datadog. Ele registra o estado verificado dos quatro repositórios, a ausência de proteções nos três novos repos, a necessidade de abrir/integrar PR da branch de observabilidade, a virada de estratégia causada pela remoção da AWS antiga e as ondas de implementação até vídeo/PDF/custos finais.
+
+Não continuar a fase corporativa apenas pelo prompt antigo deste arquivo; usar o handoff específico como fonte operacional inicial.
