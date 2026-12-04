@@ -148,9 +148,9 @@ Como mantenedor e avaliador, preciso de documentação e evidências reproduzív
 ## Premissas
 
 - Este trabalho cobre a fatia de **observabilidade/Datadog** da fase 3; eventual migração para quatro repositórios, autenticação CPF por função serverless e demais requisitos corporativos ficam fora desta feature.
-- O ambiente de referência é o Garage Flow já implantado na fase 2: aplicação em Kubernetes/EKS, PostgreSQL/RDS, API Gateway e Lambda authorizer quando habilitados.
-- Uma conta Datadog existente ou nova conta trial será disponibilizada e autorizada pelo responsável antes de qualquer configuração real.
-- A conta Datadog atualmente acessível por MCP responde com sucesso, mas apresenta dashboards do DossiVerde e nenhuma métrica do Garage Flow; a adequação dessa conta precisa ser confirmada antes do uso.
+- O ambiente-alvo é Kubernetes/EKS com RDS, API Gateway e Lambda quando provisionados. A infraestrutura AWS da fase 2 foi removida por custo; a validação observada em 2026-12-03/04 ocorreu em kind local e **não comprova** comportamento em EKS nem integração de recursos AWS.
+- A organização Datadog compartilhada foi autorizada para a validação acadêmica com segregação `Garage Flow —`/`project:garage-flow`; credenciais e canal de alerta permanecem fora do repositório.
+- Os dois dashboards e nove monitores foram aplicados; a query de duração do dashboard de OS remoto ainda precisa de reconciliação. O teste controlado T039 de notificação/integração segue pendente.
 - As validações destrutivas ou geradoras de custo serão feitas apenas em ambiente autorizado e não produtivo.
 - O enunciado oficial `13SOAT - Fase 3 - Tech Challenge` foi revisado; esta especificação recorta deliberadamente os requisitos de monitoramento/observabilidade e demonstração de logs/traces. Autenticação por CPF, segregação em quatro repositórios, documentação arquitetural completa, vídeo e entrega no portal são requisitos da fase, mas ficam fora desta feature e precisam de planejamento próprio.
 - Métricas de negócio serão agregadas e não substituirão relatórios de domínio nem o endpoint administrativo existente de tempo médio de execução.

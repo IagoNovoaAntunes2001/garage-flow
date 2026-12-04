@@ -139,3 +139,13 @@ Não bloqueiam o desenho, mas bloqueiam execução real:
 3. Confirmar região/site Datadog e canal de alerta (e-mail, Slack ou outro).
 4. Autorizar instalação cluster-wide do Agent no EKS e eventual integração AWS/Datadog.
 5. Definir versão exata e revisada da imagem/biblioteca Java do Datadog no momento da implementação, evitando `latest`.
+
+## Decisões e evidências posteriores (2026-12-04)
+
+As pendências acima registram o desenho inicial; o estado operacional atual e os horários estão em `docs/operations/observability-validation.md`.
+
+- A validação Kubernetes foi executada em kind local porque o projeto AWS original foi removido por custo. O ambiente atual não tem EKS/RDS/API Gateway/Lambda para demonstrar; a integração AWS-Datadog segue fora do MVP e requer infraestrutura/autorização específicas. Nenhuma evidência kind substitui validação futura em EKS.
+- A organização Datadog compartilhada foi escolhida e autorizada com prefixo `Garage Flow —` e tags `project/service/env/version`; Agent/Cluster Agent e tracer Java de versão fixada foram validados. Os dois dashboards e nove monitores foram aplicados; o canal foi configurado fora do repositório.
+- Para as distribuições derivadas de buckets OpenMetrics, `includePercentiles=true` foi ativado somente em `garage_flow.http_server_requests_seconds` e `garage_flow.service_order_status_duration_seconds`. As consultas `p50/p95` passaram a ter séries depois de tráfego novo e transições fictícias; não inferir ausência permanente a partir de pontos anteriores à ativação.
+- Datadog normaliza valores das tags de status de OS para minúsculas (`in_diagnosis`); os enums no domínio continuam maiúsculos. O filtro versionado do dashboard de OS foi corrigido para as tags observadas, mas o dashboard remoto ainda está com o filtro antigo. Não houve atualização remota nesta correção.
+- O worker de notificações está desativado na validação kind. T039 foi executada parcialmente: o fluxo local falhou e recuperou, o monitor correto disparou, mas os monitores não voltaram a `OK` porque os contadores OpenMetrics de falha são esparsos e param de reportar; sem pontos na janela, a avaliação é ignorada e o estado anterior é preservado. As queries versionadas de contagem absoluta foram corrigidas com `default_zero`, mas essa correção ainda depende de aplicação remota autorizada e revalidação. Não aplicar essa mesma função automaticamente à taxa 5xx, que envolve divisão de contadores e tem semântica diferente.

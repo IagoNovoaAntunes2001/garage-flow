@@ -174,12 +174,12 @@
               {
                 "data_source": "metrics",
                 "name": "avg",
-                "query": "avg:garage_flow.service_order_status_duration_seconds{service:$service,env:$env,version:$version,status IN (IN_DIAGNOSIS,IN_EXECUTION,FINISHED)} by {status}"
+                "query": "avg:garage_flow.service_order_status_duration_seconds{service:$service,env:$env,version:$version,status IN (in_diagnosis,in_execution,finished)} by {status}"
               },
               {
                 "data_source": "metrics",
                 "name": "p95",
-                "query": "p95:garage_flow.service_order_status_duration_seconds{service:$service,env:$env,version:$version,status IN (IN_DIAGNOSIS,IN_EXECUTION,FINISHED)} by {status}"
+                "query": "p95:garage_flow.service_order_status_duration_seconds{service:$service,env:$env,version:$version,status IN (in_diagnosis,in_execution,finished)} by {status}"
               }
             ],
             "formulas": [

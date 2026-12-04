@@ -87,6 +87,7 @@ Se for indispensável inspecionar um ID técnico, usar somente em canal restrito
 2. Aguardar o ciclo do worker; a implementação atual usa polling e retries com backoff de aproximadamente um minuto para falhas de entrega.
 3. Confirmar no dashboard que `delivery_failed` para de crescer e `status_notifications_sent` volta a aumentar.
 4. Confirmar que o monitor volta a `OK`; registrar horário de disparo, detecção, recuperação, causa e ação em `docs/operations/observability-validation.md` quando for falha controlada.
+5. Se não houver novos pontos das métricas de falha e o monitor permanecer `Warn`/`Alert`, não interpretar como nova falha automaticamente. Esses contadores são esparsos; sem `default_zero`, avaliações sem dados podem ser ignoradas e o monitor preserva o estado anterior. Verificar se a versão aplicada do monitor contém `default_zero` nas consultas de contagem absoluta antes de investigar o workload novamente.
 
 Não limpar a fila nem marcar notificações como enviadas manualmente. Isso destruiria evidência operacional e poderia violar integridade do fluxo.
 

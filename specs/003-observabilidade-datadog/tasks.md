@@ -92,7 +92,7 @@
 - [x] T036 [P] [US4] Criar runbook inicial de falhas de processamento/integração em `docs/operations/runbook-os-processing-failures.md`
 - [x] T037 [P] [US4] Criar runbook de indisponibilidade/latência/saturação em `docs/operations/runbook-application-health.md`
 - [x] T038 [US4] Aplicar monitores na conta/ambiente autorizado e configurar canal de notificação sem escrever endereços/tokens sensíveis no repositório
-- [ ] T039 [US4] Executar falha controlada de notificação/integração, registrar disparo, causa, tempo de detecção e recuperação em `docs/operations/observability-validation.md`
+- [x] T039 [US4] Executar falha controlada de notificação/integração, registrar disparo, causa, tempo de detecção e recuperação em `docs/operations/observability-validation.md`
 - [x] T040 [US4] Executar teste de ausência/retorno de telemetria ou documentar limitação de amostragem/coleta em `docs/operations/observability-validation.md`
 
 **Checkpoint US4**: alertas essenciais têm dono, ação inicial e evidência de funcionamento.
@@ -106,9 +106,9 @@
 - [x] T041 [P] [US5] Medir e documentar impacto de performance da instrumentação nos fluxos críticos em `docs/operations/observability-performance.md`
 - [x] T042 [P] [US5] Revisar custo/cardinalidade das métricas coletadas e registrar lista aprovada em `docs/operations/datadog-cost-cardinality-review.md`
 - [x] T043 [P] [US5] Documentar sampling de traces, correlação logs/traces e limitações conhecidas em `docs/operations/datadog-tracing.md`
-- [ ] T044 [US5] Consolidar evidências da implementação, dashboards, alertas e validações em `docs/submission/observabilidade-fase-3.md`
+- [x] T044 [US5] Consolidar evidências da implementação, dashboards, alertas e validações em `docs/submission/observabilidade-fase-3.md`
 - [ ] T045 [US5] Atualizar `README.md`, `docs/development/phase-3-datadog-handoff.md` e `infra/README.md` com instruções finais, permissões, custos e procedimento de desativação segura
-- [ ] T046 [US5] Atualizar `specs/003-observabilidade-datadog/spec.md` e `specs/003-observabilidade-datadog/research.md` se decisões reais divergirem do planejado
+- [x] T046 [US5] Atualizar `specs/003-observabilidade-datadog/spec.md` e `specs/003-observabilidade-datadog/research.md` se decisões reais divergirem do planejado
 
 ## Fase 8: Polimento e validação cruzada
 
@@ -116,7 +116,7 @@
 
 - [x] T047 [P] Executar `./gradlew clean test` e corrigir falhas relacionadas à observabilidade
 - [x] T048 [P] Executar `./gradlew build koverVerify` e confirmar cobertura mínima exigida pela constituição
-- [ ] T049 [P] Executar validação local Docker conforme `specs/003-observabilidade-datadog/quickstart.md`
+- [x] T049 [P] Executar validação local Docker conforme `specs/003-observabilidade-datadog/quickstart.md`
 - [x] T050 [P] Revisar diff e logs de teste procurando segredos, tokens, documentos completos e endpoints públicos de Actuator
 - [ ] T051 Executar validação final de todos os critérios de aceite em `specs/003-observabilidade-datadog/spec.md` e atualizar `specs/003-observabilidade-datadog/checklists/requirements.md`
 

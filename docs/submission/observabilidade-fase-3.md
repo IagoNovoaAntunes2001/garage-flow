@@ -25,23 +25,24 @@ Este arquivo consolida somente evidências não sensíveis. Não contém segredo
 | Métricas customizadas | criação de OS, transições, decisão externa e HTTP count observados por API |
 | Kubernetes/HPA | CPU/memória e HPA current/min/max observados com `env/service/version` após `labelsAsTags` |
 | Ausência/retorno T040 | 14 pontos antes, 0 pontos durante ausência do Agent, retorno em ~2s após DaemonSet pronto; 5/5 logs de retorno |
-| Percentis | `includePercentiles=true` criado nas duas distribuições; erro `missing_aggregation` eliminado; séries p50/p95 ainda pendentes de propagação/validação final |
-| Dashboards | `Garage Flow — Operação` ID `4i5-cy6-etf`; `Garage Flow — Ordens de serviço` ID `ixm-ed8-7th` |
-| Monitores | nove monitores validados pela API e criados; estados iniciais registrados na evidência operacional |
+| Percentis | `includePercentiles=true` nas duas distribuições; com tráfego novo em 16:00Z e transições fictícias em 16:02–16:03Z, p50/p95 de HTTP e duração de OS apresentaram séries; monitor p95 passou a `OK` |
+| Dashboards | `Garage Flow — Operação` ID `4i5-cy6-etf`; `Garage Flow — Ordens de serviço` ID `ixm-ed8-7th` aplicados e reconciliados; filtros de duração por status usam valores minúsculos observados |
+| Monitores | nove monitores publicados com canal externo configurado fora do repositório; contadores esparsos corrigidos com `default_zero`; monitores de entrega, integração e lease terminaram `OK` em 18:27Z |
+| Falha controlada | T040 validou ausência/retorno do Agent; T039 provocou falha SMTP fictícia no kind, alerta de entrega às 16:13:37Z, e-mail confirmado pelo responsável, três entregas para Mailpit local às 16:15:39Z e monitores recuperados às 18:27Z |
 
 ## Limitações explícitas
 
 - A validação foi em kind local por decisão de custo; não valida EKS/CSI/RDS/API Gateway/Lambda reais.
 - A lacuna AWS-Datadog permanece até existir infraestrutura AWS autorizada.
-- Percentis ainda precisam de reconfirmação de dados antes de demonstrar widgets p50/p95 como preenchidos.
 - Monitores possuem canal de e-mail escolhido pelo responsável configurado diretamente no Datadog; endereço não é versionado e canal DossiVerde não foi usado.
-- O monitor de memória entrou em `Alert` no workload local, evidenciando funcionamento da avaliação, mas não houve notificação por ausência de destinatário.
+- Antes da falha T039, o monitor de memória estava em `Alert` no workload local. O evento e `lastNotifiedTs` de 15:39Z são anteriores à configuração do destinatário em 15:46Z; não há confirmação de e-mail entregue desse evento.
+- Atualização posterior: a falha T039 revelou que contadores esparsos não recuperavam monitores por ausência de pontos; após correção autorizada com `default_zero`, entrega e integração emitiram `[Recovered]` e terminaram `OK` em 18:27Z.
 - Usage/billing indicou incremento bruto aproximado de 2,39 MiB de spans ingeridos na hora inicial da validação; interpretar como ordem de grandeza em organização compartilhada.
 
 ## Como explicar na demonstração
 
 1. Abrir primeiro `Garage Flow — Operação`, selecionar `env=homologacao`, `service=garage-flow` e `version=obs-validation-20261203`.
 2. Explicar tráfego, erros, CPU/memória versus requests/limits e HPA.
-3. Abrir `Garage Flow — Ordens de serviço` e explicar funil de OS, decisões externas, notificações e duração por status.
+3. Abrir `Garage Flow — Ordens de serviço` e explicar funil de OS, decisões externas e notificações. O widget de duração remoto já foi reconciliado com as tags minúsculas observadas.
 4. Mostrar logs filtrando por um correlation ID controlado e explicar a correlação com traces.
-5. Mostrar monitores com prefixo `Garage Flow —` e deixar claro que canal de notificação ainda é pendência de T038.
+5. Mostrar monitores com prefixo `Garage Flow —`: T039 está concluída com detecção, e-mail confirmado pelo responsável e recuperação documentada.

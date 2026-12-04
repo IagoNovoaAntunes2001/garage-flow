@@ -1,6 +1,6 @@
 # Dashboards Datadog — aplicação e exportação controladas
 
-**Status em 2026-12-03:** artefatos versionados criados, **não aplicados** na conta Datadog. T033 continua bloqueado até autorização explícita. Nenhum ID real, link real, chave, e-mail, webhook ou token está gravado neste repositório.
+**Status em 2026-12-04:** os dashboards `Garage Flow — Operação` (`4i5-cy6-etf`) e `Garage Flow — Ordens de serviço` (`ixm-ed8-7th`) estão aplicados e reconciliados. O painel de OS teve as duas queries de duração corrigidas remotamente para tags de status minúsculas e T033 foi concluída. Nenhuma chave, e-mail, webhook ou token está gravado neste repositório.
 
 ## Artefatos versionados
 
@@ -19,8 +19,8 @@ Os JSONs são corpos de `POST /api/v1/dashboard`. Eles usam template variables `
 3. Histogramas Prometheus são enviados como distribuições. Por isso consultas HTTP usam `count:garage_flow.http_server_requests_seconds` e `p95:garage_flow.http_server_requests_seconds`, não uma métrica `.count` adicional de histograma.
 4. Percentis são aproximações limitadas pelos buckets configurados na aplicação. A precisão é suficiente para operação/demonstração, não para SLO formal.
 5. Métricas de RDS/API Gateway/Lambda dependem da integração AWS-Datadog, atualmente manual e fora do MVP Terraform. Seus widgets foram mantidos para tornar a lacuna visível.
-6. As consultas ainda não foram executadas contra a conta real. T029/T033 devem confirmar nomes/tags e registrar divergências antes da demonstração.
-7. Percentis de distribuições dependem da ativação de “percentile aggregations” no Metrics Catalog da conta autorizada para `garage_flow.http_server_requests_seconds` e `garage_flow.service_order_status_duration_seconds`. T029 deve verificar esse pré-requisito; se a ativação for necessária, registrar autorização, horário e escopo. Sem ela, os widgets/monitores p50/p95 permanecem não validados.
+6. As consultas foram executadas na organização autorizada. Valores de tags de status de OS chegam em minúsculas no Datadog (por exemplo, `status:in_diagnosis`), embora os enums da aplicação sejam maiúsculos; filtrar pelos valores observados, não pelos nomes do domínio.
+7. “Percentile aggregations” estão ativadas nas distribuições `garage_flow.http_server_requests_seconds` e `garage_flow.service_order_status_duration_seconds`. Ambas exibiram p50/p95 após tráfego controlado novo em 2026-12-04. Os pontos anteriores à ativação não devem ser usados para concluir que os percentis estão indisponíveis.
 8. As labels `tags.datadoghq.com/env|service|version` ficam no metadata do Deployment, no template do pod e no HPA. O pipeline/manual de deploy substitui o placeholder `dev` pela tag real da imagem nos três lugares para que métricas Kubernetes State do workload/HPA carreguem as unified tags.
 
 ## Validação local obrigatória antes de aplicar
@@ -52,9 +52,9 @@ print('dashboards locais aprovados')
 PY
 ```
 
-## Aplicação autorizada — ação externa bloqueada até T033
+## Aplicação e reconciliação autorizadas
 
-Executar somente depois que o responsável autorizar explicitamente a conta/organização e o ambiente. Usar credenciais fornecidas por variáveis de ambiente ou gerenciador de segredos; nunca gravar valores no shell history compartilhado, arquivos ou saída de logs.
+Executar somente depois que o responsável autorizar explicitamente a conta/organização, o recurso e o ambiente. Antes de reconciliar `ixm-ed8-7th`, comparar a versão remota com o JSON versionado e limitar o PUT ao dashboard Garage Flow de OS; o script abaixo percorre **ambos** os dashboards e não deve ser usado sem essa revisão. Usar credenciais fornecidas por variáveis de ambiente ou gerenciador de segredos; nunca gravar valores no shell history compartilhado, arquivos ou saída de logs.
 
 Pré-requisitos:
 
@@ -139,3 +139,5 @@ Excluir dashboard é ação externa e potencialmente destrutiva para evidências
 ## Compatibilidade observada na API em 2026-12-04
 
 A API atual rejeitou três partes da primeira definição estática: `is_read_only` foi descontinuado, tags arbitrárias no metadata do dashboard são restritas, e `live_span` não é aceito nos widgets timeseries. As definições versionadas foram ajustadas. A segregação dos dashboards é feita pelo prefixo `Garage Flow —` e pelas tags `service/env/version/project` dentro das consultas, não pelo campo `tags` do metadata do dashboard.
+
+Em `2026-12-04T16:03Z`, a query de duração média/p95 do dashboard de OS retornou 0 séries para `status IN (IN_DIAGNOSIS,IN_EXECUTION,FINISHED)`, apesar de haver pontos recentes com `status:in_diagnosis`. As consultas com valores em minúsculas retornaram dados, e o JSON local foi corrigido. Em reconciliação autorizada posterior, o recurso remoto `ixm-ed8-7th` também foi corrigido e revalidado; o widget de duração não deve mais ser tratado como pendente por causa desse filtro.
