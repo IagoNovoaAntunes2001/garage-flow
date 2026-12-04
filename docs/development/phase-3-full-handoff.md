@@ -1,6 +1,6 @@
 # Handoff — fase 3 completa do Garage Flow
 
-**Data**: 2026-12-04 (sessão 7 — T029/T040 validadas em Kubernetes local; escrita Datadog segue bloqueada por application key)
+**Data**: 2026-12-04 (sessão 7 — dashboards/monitores aplicados; canal de alerta e dados p50/p95 ainda pendentes)
 **Workspace correto**: `/Users/yasminramosnovoa/AndroidStudioProjects/garage-flow`
 **Branch atual**: `feature/fase3-observabilidade-datadog`
 **Origem**: clone de `https://github.com/IagoNovoaAntunes2001/garage-flow.git`
@@ -14,6 +14,15 @@
 
 **Fase**: spec 003 T001–T028 e T030–T032/T035–T037/T041–T043 concluídas e validadas em artefatos locais/versionados. Os achados estáticos 1–4 da sessão 6 foram corrigidos e publicados no commit `9822e5d` (`fix: corrigir lacunas estáticas de observabilidade`); o achado 5 virou pré-requisito documentado de T029. T029, T033, T034 e T038–T040 permanecem pendentes porque exigem conta Datadog, cluster, canal externo, aplicação real ou falha controlada. O responsável autorizou as pendências externas nesta sessão, exceto tocar em recursos DossiVerde; entretanto a execução de T029 está temporariamente bloqueada pela reautenticação AWS interativa do profile `garage-flow` e pela disponibilização/verificação segura das credenciais Datadog.
 **O trabalho foi commitado e a branch foi publicada no remoto.** Antes de qualquer nova alteração, confirmar `git status --short --branch` e `git log --oneline -3`. Não apagar, não resetar e não usar `git clean` em trabalho alheio.
+
+### Sessão 7d — application key, percentis, dashboards e monitores (2026-12-04)
+
+- O responsável salvou uma Datadog application key em `~/.garage-flow-datadog.env` fora do repositório. O valor nunca foi impresso/commitado. Ela tem 40 caracteres e funcionou em probe read/write. Não copiar esse arquivo nem pedir para colar o valor no chat.
+- Percentile aggregations ativadas via API somente nas duas distribuições `garage_flow.http_server_requests_seconds` e `garage_flow.service_order_status_duration_seconds`, com tags controladas. `missing_aggregation` desapareceu, mas até `15:43Z` `p50/p95` ainda retornavam 0 séries enquanto `avg/max/count` tinham dados; reconsultar antes de declarar widgets percentis preenchidos.
+- Dashboards aplicados: `Garage Flow — Operação` ID `4i5-cy6-etf`; `Garage Flow — Ordens de serviço` ID `ixm-ed8-7th`. Para a API atual foi necessário remover `is_read_only`, `live_span` e tags arbitrárias do metadata; definições versionadas foram corrigidas. T033 e T034 marcadas; evidência em `docs/submission/observabilidade-fase-3.md`.
+- Nove monitores passaram em `POST /api/v1/monitor/validate` e foram criados. IDs/estado inicial estão em `docs/operations/observability-validation.md`. Memória estava `Alert`, ausência de telemetria/CPU/5xx/restarts `OK`, demais `No Data`. **Nenhum destinatário/canal foi configurado**; T038 continua pendente por causa disso. Não usar canal DossiVerde.
+- Commit publicado: `3e43126` (`feat: aplicar dashboards e monitores no Datadog`).
+- Pendências imediatas: escolher canal de notificação Garage Flow e concluir T038; reconsultar p50/p95; executar/documentar T039 se canal e monitores estiverem prontos; T044/T045/T046/T049/T051 continuam abertas. Cluster kind continua rodando por escolha do responsável.
 
 ### Sessão 7c — T040, regressões e bloqueio de escrita Datadog (2026-12-04)
 
