@@ -44,7 +44,7 @@ Validação executada contra `spec.md`, evidências versionadas, artefatos locai
 - [x] **US2 — visibilidade Kubernetes/AWS**: CPU, memória, réplicas/HPA, readiness, logs, métricas e traces do workload foram observados no kind. A lacuna de EKS/RDS/API Gateway/Lambda reais está explicitamente documentada porque a infraestrutura AWS foi removida; essa ausência não é representada como validação AWS.
 - [x] **US3 — dashboards**: os dois painéis existem remotamente, usam template variables `env/service/version` e foram reconciliados. O painel de OS não retém filtro de status em maiúsculas e usa `in_diagnosis,in_execution,finished`; percentis foram observados após tráfego/transições novos.
 - [x] **US4 — alertas e recuperação**: nove monitores existem com `project:garage-flow` e canal externo não versionado. T039 detectou falha SMTP fictícia em 2min44s, o responsável confirmou o e-mail, o fluxo local recuperou em 47s e os monitores esparsos voltaram a `OK` após `default_zero`; T040 evidenciou ausência/retorno de telemetria.
-- [x] **US5 — operação reproduzível**: README, handoff Datadog, infra README, runbooks, custos/cardinalidade, tracing, instalação/remoção e evidências foram atualizados. T049 reproduziu a validação local Docker em sessão posterior com adaptação documentada de portas.
+- [x] **US5 — operação reproduzível**: README, documentação de handoff da fase 3, posteriormente consolidada em `docs/operations/phase-3-post-main-handoff.md`, infra README, runbooks, custos/cardinalidade, tracing, instalação/remoção e evidências foram atualizados. T049 reproduziu a validação local Docker em sessão posterior com adaptação documentada de portas.
 
 ### Critérios de sucesso mensuráveis
 

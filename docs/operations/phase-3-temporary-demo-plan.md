@@ -4,7 +4,7 @@
 os pontos 1–5 da homologacao temporaria foram executados depois deste plano.
 Este documento nao autoriza nova criacao, deploy, alteracao de IAM/billing ou
 remocao. Para estado atual e pendencias, usar
-`docs/operations/phase-3-requirements-de-para.md` e o handoff de homologacao.
+`docs/operations/phase-3-requirements-de-para.md` e `docs/operations/phase-3-post-main-handoff.md`.
 
 ## Project e Region
 
