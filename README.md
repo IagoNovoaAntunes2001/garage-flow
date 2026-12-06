@@ -125,6 +125,27 @@ investigate and explicitly requeue it after correcting the cause. Logs identify 
 type without exposing its recipient or message. The mail server's availability does not make the API health
 check fail; monitor failed or pending records separately.
 
+## Phase 3 temporary AWS homologation
+
+The temporary AWS homologation path was executed after the historical Phase 2 resources described below:
+private RDS/TLS, CPF login Lambda, route-scoped authorizer, API Gateway routes, EKS workload identity,
+Secrets Store CSI, hardened Kubernetes deployment, and the main end-to-end customer/admin flow were validated
+with synthetic data. Production, serverless notifications, automatic CD, and real-EKS Datadog validation remain
+pending. Use `docs/operations/phase-3-requirements-de-para.md` as the current operational source of truth.
+
+The versioned Kubernetes manifests intentionally use non-resolvable placeholders for the immutable image,
+image tag, and private RDS hostname. Render a temporary local copy without editing the versioned files:
+
+```sh
+GARAGE_FLOW_IMAGE='<immutable-image-reference>' \
+GARAGE_FLOW_IMAGE_TAG='<image-tag-or-version>' \
+GARAGE_FLOW_DATABASE_HOST='<private-rds-hostname>' \
+scripts/render-k8s-manifests.sh /tmp/garage-flow-k8s-rendered
+```
+
+The script only copies and substitutes manifests; it does not access AWS or Kubernetes. Any apply/deploy still
+requires an explicit operational checkpoint.
+
 ## Phase 2 infrastructure
 
 [Architecture and deployment flow](docs/architecture/phase-2-proposed.md) describe the modular application,
@@ -151,9 +172,9 @@ Current validation status:
 - The implementation was validated locally in Docker and in the disposable kind cluster
   `garage-flow-obs` (kubectl context `kind-garage-flow-obs`) with `env=homologacao`,
   `service=garage-flow`, and `version=obs-validation-20261203`.
-- This validation does **not** prove behavior in real AWS/EKS. The original AWS project was removed for
-  cost reasons, and RDS/API Gateway/Lambda visibility in Datadog remains a documented gap until authorized
-  infrastructure exists again.
+- This validation does **not** prove behavior in real AWS/EKS. The original Phase 2 AWS project was removed
+  for cost reasons; in the new temporary homologation, Datadog/RDS/API Gateway/Lambda visibility remains a
+  documented gap until the agent/admission controller and AWS integrations are installed and validated.
 - The applied Datadog resources use the shared organization only through the `Garage Flow —` prefix and
   `project:garage-flow`/`service:garage-flow` tags. DossiVerde resources are out of scope and must not be
   modified.

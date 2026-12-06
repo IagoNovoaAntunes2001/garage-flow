@@ -1,7 +1,7 @@
 # Threat model e privacy review — autenticação de cliente por CPF
 
 **Data**: 2026-12-03
-**Status**: análise inicial antes da implementação (T014–T028 da spec 004); deve ser atualizado em T028
+**Status**: atualizado parcialmente com evidências locais T014–T026 e evidências de homologação de 2026-12-06; T028 final continua aberta para decisão formal de rate limit por IP/enumeração, métricas/observabilidade de autenticação e documentação de riscos residuais
 **Escopo**: fluxo de autenticação de cliente por CPF via function serverless, emissão/validação de JWT CUSTOMER, autorização por dono e tratamento de CPF em JWT, logs, métricas e banco.
 
 ## 1. Descrição do fluxo analisado
@@ -24,7 +24,7 @@ Decisões confirmadas em 2026-12-03 incorporadas aqui: arquitetura API Gateway +
 | CPF completo (11 dígitos) | dado pessoal sensível (LGPD) | coluna `customers.document_value` (VARCHAR(14), plaintext) | permanece restrito ao banco; nunca em JWT/log/métrica/trace; avaliação de minimização no banco na seção 7 |
 | UUID técnico do cliente | identificador técnico | `customers.id` | `sub` do JWT CUSTOMER |
 | Segredo de assinatura JWT | segredo crítico | Secrets Manager `garage-flow/jwt` | segredo separado para CUSTOMER recomendado (`garage-flow/jwt-customer`); rotação documentada |
-| Credencial read-only do banco | segredo crítico | a criar (`garage-flow/database-readonly`) | somente SELECT nas colunas/tabelas necessárias |
+| Credencial read-only do banco | segredo crítico | Secrets Manager `garage-flow/homologacao/database-readonly` (valor bootstrap fora do state) | somente SELECT nas colunas/tabelas necessárias; negação de escrita comprovada |
 | Token JWT emitido | credencial de sessão | tráfego cliente→gateway | TTL curto; nunca registrado em log; não persistido |
 | E-mail de notificação | dado pessoal | `customers.email`, outbox | fora do escopo do login; regras de notificação no fluxo T075–T081 |
 
@@ -35,7 +35,7 @@ Decisões confirmadas em 2026-12-03 incorporadas aqui: arquitetura API Gateway +
 **Ameaça**: atacante testa CPFs em massa no endpoint público e infere, pelas respostas, quais CPFs são clientes ativos — vazamento de dados pessoais e alvo para abuso posterior.
 
 **Contramedidas obrigatórias**:
-- resposta `401` **idêntica** para CPF inválido, inexistente e inativo (mesmo corpo, status e tempos de resposta aproximados);
+- resposta `401` com mesmo status e corpo para CPF inválido, inexistente e inativo; uniformidade de tempo e headers na borda ainda precisa ser medida;
 - rate limiting no API Gateway para a rota de login (limite baixo por IP, ex.: 5 req/min — valor final no RFC-002) e/ou throttling na function;
 - alerta operacional sobre volume anômalo de falhas de autenticação (métrica de contagem **sem** o CPF);
 - CAPTCHA/WAF ficam como endurecimento futuro documentado, fora do MVP acadêmico — registrar como risco aceito ou melhoria.
@@ -97,7 +97,7 @@ Decisões confirmadas em 2026-12-03 incorporadas aqui: arquitetura API Gateway +
 
 - cliente→gateway: HTTPS obrigatório (já existente);
 - gateway→NLB→aplicação: HTTP interno hoje (risco herdado da fase 2, registrado no baseline) — token e CPF trafegam nesse trecho; TLS interno é melhoria recomendada a registrar no RFC-001/RFC-002 com custo/complexidade;
-- function→RDS: tráfego em VPC privada; habilitar SSL na conexão do driver se suportado sem custo adicional.
+- function→RDS: tráfego em VPC privada com TLS verificado por CA RDS obrigatório (`rds.force_ssl=1`); conexão real com verificação de certificado/hostname comprovada em homologação.
 
 ### T8 — Abuso de custo / negação de serviço (DoS/cost)
 
@@ -125,11 +125,50 @@ Decisões confirmadas em 2026-12-03 incorporadas aqui: arquitetura API Gateway +
 
 ## 6. Compatibilidade com tokens de tracking/aprovação existentes
 
-Hoje o cliente acompanha/aprova OS por token opaco emitido na criação da OS (`trackingTokenHash`, expiração 30 dias, revogável). A migração (T025) deve:
-- manter tokens legados válidos até expirarem ou serem revogados, sem enfraquecer a validação atual;
-- definir se novas OS passam a exigir JWT CUSTOMER para tracking/aprovação ou se o token opaco convive como segundo fator de posse de link;
-- nunca aceitar token legado como substituto de JWT ADMIN em rotas administrativas;
-- documentar a matriz de acesso final por rota antes da implementação.
+A matriz de acesso, janela de convivencia e criterio de desativacao estao em
+[`customer-token-migration.md`](customer-token-migration.md). O token opaco de
+30 dias protege as rotas legadas de tracking **e** aprovacao: nao existe token
+de aprovacao separado. Links ja emitidos continuam validos ate expirar ou
+serem revogados; nao passam a exigir JWT retroativamente. O JWT CUSTOMER
+protege apenas as novas rotas de consulta por dono. Nao se considera JWT
+baseado apenas em CPF um segundo fator independente.
+
+## 6.1 Evidencia local e lacunas para T028
+
+- Function: validacao estrita de CPF antes de dependencias externas; consulta
+  parametrizada read-only retorna apenas `id`/`active`; rejeicao generica e
+  JWT HS256 com `iss=garage-flow-customer`, `aud=garage-flow-api`, `sub` UUID,
+  `roles=["CUSTOMER"]` e TTL padrao 900s. Testes unitarios locais T020.
+- Aplicacao: decoder separa ADMIN de CUSTOMER e falha fechado sem segredo
+  CUSTOMER; consultas filtram por dono, retornam 404 em acesso cruzado.
+  Testes de integracao locais T026 cobrem tokens invalidos/expirados e ADMIN.
+- Na evidência local inicial de 2026-12-03, estavam pendentes authorizer
+  CUSTOMER, rede privada/SSL, leitura real dos segredos, IAM read-only, rate
+  limit por rota e logs no gateway. Rotação/revogação imediata de JWT
+  individual continuam inexistentes; o estado `active` só é consultado na
+  emissão, portanto desativação não invalida JWT já emitido.
+
+**Atualizacao local posterior (2026-12-04):** o novo authorizer ADMIN/CUSTOMER
+por `routeKey` fica em `garage-flow-auth-lambda`, com role e logs separados.
+O state de plataforma prepara rotas protegidas explicitamente e login
+`authorization_type=NONE`; `$default` so e criado na segunda passagem,
+preservando os links opacos na aplicacao. Throttle do stage para login
+(1 req/s, burst 2) e **global por rota**, nao e limite por IP nem defesa
+suficiente contra enumeração distribuida. Um controle por IP ou aceite
+formal deste risco permanecia pendente naquela data. Access logs
+do gateway contêm apenas IDs/rota/status/latencia, sem corpo ou headers.
+
+**Atualização de homologação (2026-12-06):** authorizer route-scoped
+ADMIN/CUSTOMER, login público, segredos CUSTOMER/readonly, rede privada,
+leitura do Secrets Manager por endpoint privado, TLS RDS verificado por CA e
+credencial read-only com SELECT restrito/negação de escrita foram exercidos
+em AWS real. O fluxo principal com JWT CUSTOMER sem CPF, isolamento por dono
+e acesso cruzado 404 foi validado com massa sintética. Varredura sanitizada
+recente dos logs da aplicação não encontrou CPF completo, JWT, senha ou
+secret; validação cruzada sistemática de logs de Lambda/authorizer/API Gateway
+e métricas controladas ainda precisa ser registrada. O throttle existente é
+global por rota, não por IP; a decisão formal de WAF/rate limit por IP ou
+aceite do risco de enumeração distribuída continua pendente. T028 continua aberta.
 
 ## 7. Avaliação de minimização do CPF no banco
 
@@ -147,12 +186,12 @@ Hoje o cliente acompanha/aprova OS por token opaco emitido na criação da OS (`
 
 ## 8. Checklist de verificação antes do aceite (alimenta T028)
 
-- [ ] testes automatizados: resposta idêntica para inválido/inexistente/inativo;
+- [x] testes locais: resposta generica para invalido/inexistente/inativo (timing/headers de borda pendentes);
 - [ ] teste de ausência de CPF em logs da function e da aplicação durante login e uso de rotas;
-- [ ] teste de acesso cruzado entre clientes negado (T026);
-- [ ] inspeção do JWT emitido: sem CPF, TTL curto, issuer/audience corretos;
+- [x] teste local de acesso cruzado entre clientes negado (T026);
+- [x] inspecao local do JWT emitido: sem CPF, TTL curto, issuer/audience corretos;
 - [ ] métricas de autenticação somente com dimensões controladas;
 - [ ] rate limit configurado e demonstrado no gateway;
-- [ ] credencial read-only com escopo mínimo verificado (`\dp`/prova de negação de escrita);
+- [x] credencial read-only com escopo mínimo verificado (SELECT restrito e negação de escrita comprovados em homologação);
 - [ ] TLS/segredos/observabilidade revisados contra este documento;
 - [ ] seção de riscos residuais copiada para a documentação de entrega.
