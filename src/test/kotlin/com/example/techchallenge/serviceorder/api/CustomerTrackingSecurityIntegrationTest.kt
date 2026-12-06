@@ -13,6 +13,15 @@ class CustomerTrackingSecurityIntegrationTest : PostgreSqlIntegrationTest() {
     @Autowired private lateinit var mockMvc: MockMvc
 
     @Test
+    fun `rejects tracking request without service order token as bad request`() {
+        mockMvc.get("/api/v1/tracking/service-orders/${UUID.randomUUID()}").andExpect {
+            status { isBadRequest() }
+            jsonPath("$.code") { value("VALIDATION_ERROR") }
+            jsonPath("$.stackTrace") { doesNotExist() }
+        }
+    }
+
+    @Test
     fun `conceals unknown tracking identifiers instead of exposing service order existence details`() {
         mockMvc.get("/api/v1/tracking/service-orders/${UUID.randomUUID()}") {
             header("X-Service-Order-Token", "wrong-token")
