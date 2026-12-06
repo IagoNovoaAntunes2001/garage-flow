@@ -1,7 +1,7 @@
 # Handoff operacional — concluir homologação temporária (pontos 1–5)
 
-**Data:** 2026-12-05  
-**Escopo:** continuar a fase 3 corporativa do Garage Flow do ponto 1 (RDS/segredos) ao ponto 5 (validação end-to-end).  
+**Data:** 2026-12-05
+**Escopo:** continuar a fase 3 corporativa do Garage Flow do ponto 1 (RDS/segredos) ao ponto 5 (validação end-to-end).
 **Não é autorização genérica:** cada apply, deploy, alteração IAM, publicação ou destroy exige checkpoint explícito próprio.
 
 ## Reconciliação operacional — 2026-12-06

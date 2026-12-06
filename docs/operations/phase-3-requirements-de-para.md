@@ -1,8 +1,8 @@
 # De-para da Fase 3 — enunciado × repositório × evidência operacional
 
-**Data da reconciliação:** 2026-12-06  
-**Escopo:** quatro repositórios Garage Flow e homologação temporária em AWS/EKS.  
-**Fonte dos requisitos:** `specs/004-fase-3-corporativa/spec.md`, com referências às specs 001–003 para funcionalidades herdadas.  
+**Data da reconciliação:** 2026-12-06
+**Escopo:** quatro repositórios Garage Flow e homologação temporária em AWS/EKS.
+**Fonte dos requisitos:** `specs/004-fase-3-corporativa/spec.md`, com referências às specs 001–003 para funcionalidades herdadas.
 **Natureza deste documento:** reconciliação operacional, sem expor secrets, CPFs completos, tokens, senhas, IP operacional ou account ID.
 
 ## Resumo executivo
