@@ -1,5 +1,7 @@
 package com.example.techchallenge.serviceorder.api.controller
 
+import com.example.techchallenge.serviceorder.application.port.ExternalDecisionResult
+import com.example.techchallenge.serviceorder.application.port.ServiceOrderTelemetry
 import com.example.techchallenge.serviceorder.application.usecase.DecideExternalQuotation
 import com.example.techchallenge.serviceorder.domain.model.ApprovalDecision
 import io.swagger.v3.oas.annotations.Parameter
@@ -28,6 +30,7 @@ data class ExternalQuotationDecisionRequest(
 @RestController
 class ExternalQuotationDecisionController(
     private val decide: DecideExternalQuotation,
+    private val telemetry: ServiceOrderTelemetry,
     @param:Value("\${garage-flow.integration.quotation-secret:}") private val secret: String,
 ) {
     @PostMapping("/api/v1/integrations/quotation-decisions")
@@ -37,6 +40,7 @@ class ExternalQuotationDecisionController(
         @Valid @RequestBody request: ExternalQuotationDecisionRequest,
     ): Map<String, Any> {
         if (secret.length < 32 || token == null || !MessageDigest.isEqual(secret.toByteArray(), token.toByteArray())) {
+            telemetry.externalDecision(request.decision, ExternalDecisionResult.UNAUTHORIZED)
             throw BadCredentialsException("Invalid integration credentials")
         }
         decide.execute(request.eventId, request.serviceOrderId, request.quotationVersion, request.decision, request.reason)

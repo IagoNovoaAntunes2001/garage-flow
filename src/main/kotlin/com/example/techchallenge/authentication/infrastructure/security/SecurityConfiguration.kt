@@ -58,11 +58,13 @@ class SecurityConfiguration {
                 "/api/v1/integrations/quotation-decisions",
                 "/actuator/health",
                 "/actuator/health/**",
+                "/actuator/prometheus",
                 "/v3/api-docs/**",
                 "/swagger-ui/**",
                 "/swagger-ui.html",
             ).permitAll()
                 .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
+                .requestMatchers("/api/v1/customer/service-orders", "/api/v1/customer/service-orders/**").hasRole("CUSTOMER")
                 .anyRequest().denyAll()
         }
         .oauth2ResourceServer {

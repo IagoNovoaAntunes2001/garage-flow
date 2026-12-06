@@ -2,6 +2,12 @@ apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
   name: garage-flow
+  namespace: homologacao
+  labels:
+    app: garage-flow
+    tags.datadoghq.com/env: "homologacao"
+    tags.datadoghq.com/service: "garage-flow"
+    tags.datadoghq.com/version: "replace-with-image-tag"
 spec:
   scaleTargetRef:
     apiVersion: apps/v1

@@ -38,8 +38,9 @@ and finally `release/1.0.0`.
 
 Phase 2 work is tracked separately in [the Phase 2 task list](specs/002-evolucao-fase-2/tasks.md).
 It adds prioritized service-order queries, external quotation decisions, optional status notifications,
-Kubernetes, Terraform, and deployment automation. The AWS environment and delivery workflow have been
-provisioned and validated; the submission video remains an external delivery step.
+Kubernetes, Terraform, and deployment automation. The AWS environment and delivery workflow were
+provisioned and validated during Phase 2; that environment was later removed for cost reasons. The
+submission video remains an external delivery step.
 
 Karpenter can add and consolidate EKS worker nodes alongside the pod-level HPA; its setup,
 limits, security tradeoffs, demonstration, and cleanup are described in
@@ -124,10 +125,32 @@ investigate and explicitly requeue it after correcting the cause. Logs identify 
 type without exposing its recipient or message. The mail server's availability does not make the API health
 check fail; monitor failed or pending records separately.
 
+## Phase 3 temporary AWS homologation
+
+The temporary AWS homologation path was executed after the historical Phase 2 resources described below:
+private RDS/TLS, CPF login Lambda, route-scoped authorizer, API Gateway routes, EKS workload identity,
+Secrets Store CSI, hardened Kubernetes deployment, and the main end-to-end customer/admin flow were validated
+with synthetic data. Production, serverless notifications, automatic CD, and real-EKS Datadog validation remain
+pending. Use `docs/operations/phase-3-requirements-de-para.md` as the current operational source of truth.
+
+The versioned Kubernetes manifests intentionally use non-resolvable placeholders for the immutable image,
+image tag, and private RDS hostname. Render a temporary local copy without editing the versioned files:
+
+```sh
+GARAGE_FLOW_IMAGE='<immutable-image-reference>' \
+GARAGE_FLOW_IMAGE_TAG='<image-tag-or-version>' \
+GARAGE_FLOW_DATABASE_HOST='<private-rds-hostname>' \
+scripts/render-k8s-manifests.sh /tmp/garage-flow-k8s-rendered
+```
+
+The script only copies and substitutes manifests; it does not access AWS or Kubernetes. Any apply/deploy still
+requires an explicit operational checkpoint.
+
 ## Phase 2 infrastructure
 
 [Architecture and deployment flow](docs/architecture/phase-2-proposed.md) describe the modular application,
-API Gateway, Lambda authorizer, EKS, RDS, and GitHub Actions runners deployed in AWS. The
+API Gateway, Lambda authorizer, EKS, RDS, and GitHub Actions runners designed for AWS and validated in
+Phase 2. The original AWS resources are not currently active. The
 [Terraform instructions](infra/README.md) cover provisioning and the guarded database delivery workflow;
 [Kubernetes manifests](k8s/) include the application and HPA. The [Karpenter guide](docs/architecture/phase-2-karpenter.md)
 records a successful node scale-up and consolidation test. Application credentials are read directly from
@@ -136,6 +159,71 @@ values. The demonstration video and final submission remain external delivery st
 [complete OpenAPI specification](docs/api/openapi.json) is generated from the current application and can
 be imported into Postman or a compatible client. Swagger UI and the live specification are available locally
 at `/swagger-ui.html` and `/v3/api-docs`.
+
+## Phase 3 observability (Datadog)
+
+Phase 3 adds structured JSON logs, correlation IDs, Prometheus/Micrometer metrics, Kubernetes and
+Datadog Agent configuration, Java tracing, dashboards, alerts, runbooks, and validation evidence without
+changing the ServiceOrder business workflow. Versioned definitions live in `observability/datadog/`; the
+operational runbooks and evidence live in `docs/operations/` and `docs/submission/`.
+
+Current validation status:
+
+- The implementation was validated locally in Docker and in the disposable kind cluster
+  `garage-flow-obs` (kubectl context `kind-garage-flow-obs`) with `env=homologacao`,
+  `service=garage-flow`, and `version=obs-validation-20261203`.
+- This validation does **not** prove behavior in real AWS/EKS. The original Phase 2 AWS project was removed
+  for cost reasons; in the new temporary homologation, Datadog/RDS/API Gateway/Lambda visibility remains a
+  documented gap until the agent/admission controller and AWS integrations are installed and validated.
+- The applied Datadog resources use the shared organization only through the `Garage Flow —` prefix and
+  `project:garage-flow`/`service:garage-flow` tags. DossiVerde resources are out of scope and must not be
+  modified.
+- Dashboard definitions and applied IDs are documented in
+  [Datadog dashboards](docs/operations/datadog-dashboards.md). Monitor definitions are in
+  `observability/datadog/monitors.json`; recipients/secrets are intentionally not versioned.
+- Detailed evidence is consolidated in [observability validation](docs/operations/observability-validation.md)
+  and [phase 3 observability evidence](docs/submission/observabilidade-fase-3.md).
+
+Local observability verification, without Datadog credentials:
+
+```sh
+./gradlew clean test
+./gradlew build koverVerify
+cp -n .env.example .env
+docker compose up --build -d
+
+curl -i -X POST \
+  -H 'Content-Type: application/json' \
+  -H 'X-Correlation-ID: obs-local-001' \
+  -d '{}' \
+  http://localhost:8080/api/v1/auth/token
+
+curl -fsS http://localhost:8081/actuator/prometheus >/dev/null
+test "$(curl -sS -o /dev/null -w '%{http_code}' http://localhost:8080/actuator/prometheus)" = "404"
+docker compose down
+```
+
+The application port is `8080`; the management port is `8081`. `/actuator/prometheus` and health probes are
+intentionally available only on the management port. `docker compose down` stops the local stack without
+deleting the `postgres-data` volume; do not use `docker compose down -v` unless the local data may be
+discarded.
+
+External operations require explicit authorization immediately before execution:
+
+- installing the Datadog Agent requires cluster-wide permissions for a DaemonSet, ClusterRoles,
+  ClusterRoleBindings, webhooks, and the external API-key secret;
+- applying or reconciling dashboards/monitors requires Datadog API/application keys supplied outside the
+  repository and is restricted to resources prefixed with `Garage Flow —` or tagged `project:garage-flow`;
+- AWS-Datadog integration is manual and outside the Terraform MVP; do not create AWS infrastructure or
+  integration roles without a new cost/security review.
+
+Cost and cardinality controls are documented in
+[Datadog cost and cardinality review](docs/operations/datadog-cost-cardinality-review.md). Datadog logs,
+spans, hosts, containers, and custom metrics may generate cost independently of AWS. To disable collection
+safely, preserve evidence first, disable test traffic/notifications, remove the workload instrumentation or
+Helm release as described in [Datadog Agent installation](docs/operations/datadog-agent-install.md), and only
+then consider removing dashboards/monitors or the disposable cluster with explicit authorization. Never use
+bulk deletion by prefix and never remove DossiVerde resources.
 
 ## ServiceOrder lifecycle
 

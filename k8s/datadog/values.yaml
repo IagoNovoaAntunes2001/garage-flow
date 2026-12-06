@@ -1,0 +1,85 @@
+datadog:
+  site: datadoghq.com
+  clusterName: garage-flow
+  apiKeyExistingSecret: datadog-credentials
+  tags:
+    - "project:garage-flow"
+    - "env:homologacao"
+  kubeStateMetricsEnabled: false
+  kubeStateMetricsCore:
+    enabled: true
+    ignoreLegacyKSMCheck: true
+    collectSecretMetrics: false
+    collectConfigMaps: false
+    labelsAsTags:
+      deployment:
+        tags_datadoghq_com_env: env
+        tags_datadoghq_com_service: service
+        tags_datadoghq_com_version: version
+      horizontalpodautoscaler:
+        tags_datadoghq_com_env: env
+        tags_datadoghq_com_service: service
+        tags_datadoghq_com_version: version
+  collectEvents: true
+  kubernetesEvents:
+    filteringEnabled: true
+    unbundleEvents: true
+    collectedEventTypes:
+      - kind: Pod
+        reasons:
+          - Failed
+          - BackOff
+          - Unhealthy
+          - FailedScheduling
+          - FailedMount
+          - FailedAttachVolume
+      - kind: Node
+        reasons:
+          - TerminatingEvictedPod
+          - NodeNotReady
+          - Rebooted
+          - HostPortConflict
+  logs:
+    enabled: true
+    containerCollectAll: false
+    containerCollectUsingFiles: true
+    autoMultiLineDetection: true
+  apm:
+    socketEnabled: true
+    portEnabled: false
+  processAgent:
+    enabled: false
+    processCollection: false
+    containerCollection: false
+  orchestratorExplorer:
+    enabled: false
+  containerImageCollection:
+    enabled: false
+  containerLifecycle:
+    enabled: false
+  remoteConfiguration:
+    enabled: false
+  operator:
+    enabled: false
+  securityAgent:
+    compliance:
+      enabled: false
+    runtime:
+      enabled: false
+
+clusterAgent:
+  enabled: true
+  replicas: 1
+  metricsProvider:
+    enabled: false
+  admissionController:
+    enabled: true
+    mutateUnlabelled: false
+    configMode: socket
+    failurePolicy: Ignore
+
+agents:
+  enabled: true
+
+remoteConfiguration:
+  enabled: false

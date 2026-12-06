@@ -1,8 +1,10 @@
 package com.example.techchallenge.serviceorder.infrastructure.persistence
 
+import com.example.techchallenge.serviceorder.application.port.ErrorCategory
 import com.example.techchallenge.serviceorder.application.port.ExecutionHistoryEvent
 import com.example.techchallenge.serviceorder.application.port.OrderExecutionHistory
 import com.example.techchallenge.serviceorder.application.port.ServiceOrderRepository
+import com.example.techchallenge.serviceorder.application.port.ServiceOrderTelemetry
 import com.example.techchallenge.serviceorder.domain.model.ActorType
 import com.example.techchallenge.serviceorder.domain.model.Approval
 import com.example.techchallenge.serviceorder.domain.model.ApprovalChannel
@@ -137,6 +139,9 @@ class StatusHistoryEntity(
 
 interface SpringDataServiceOrderRepository : JpaRepository<ServiceOrderEntity, UUID> {
     fun findAllByStatus(status: ServiceOrderStatus, pageable: Pageable): Page<ServiceOrderEntity>
+    fun findByIdAndCustomerId(id: UUID, customerId: UUID): ServiceOrderEntity?
+    fun findAllByCustomerId(customerId: UUID, pageable: Pageable): Page<ServiceOrderEntity>
+    fun findAllByCustomerIdAndStatus(customerId: UUID, status: ServiceOrderStatus, pageable: Pageable): Page<ServiceOrderEntity>
     fun findByIdAndTrackingTokenHashAndTrackingRevokedAtIsNull(id: UUID, trackingTokenHash: String): ServiceOrderEntity?
 
     @Query(
@@ -202,6 +207,7 @@ class ServiceOrderPersistenceAdapter(
     private val approvals: SpringDataApprovalRepository,
     private val history: SpringDataStatusHistoryRepository,
     private val jdbc: JdbcTemplate,
+    private val telemetry: ServiceOrderTelemetry,
 ) : ServiceOrderRepository {
     override fun save(order: ServiceOrder): ServiceOrder {
         val knownHistory = history.findAllByServiceOrderIdOrderByOccurredAtAsc(order.id.value).map { it.id }.toSet()
@@ -213,20 +219,26 @@ class ServiceOrderPersistenceAdapter(
         approvals.saveAll(order.approvals.map { it.toEntity() })
         history.saveAllAndFlush(order.statusHistory.map { it.toEntity(order.id.value) })
         newHistory.forEach { entry ->
-            jdbc.update(
+            val insertedNotifications = jdbc.queryForList(
                 """INSERT INTO status_notifications (id, service_order_id, history_id, status, recipient, state, next_attempt_at, last_error, created_at)
                    SELECT ?, ?, ?, ?, c.email, CASE WHEN c.email IS NULL THEN 'FAILED' ELSE 'PENDING' END,
                           ?, CASE WHEN c.email IS NULL THEN 'Recipient missing' ELSE NULL END, ?
-                   FROM customers c WHERE c.id = ? ON CONFLICT (history_id) DO NOTHING""",
+                   FROM customers c WHERE c.id = ? ON CONFLICT (history_id) DO NOTHING
+                   RETURNING state, last_error""",
                 UUID.randomUUID(), order.id.value, entry.id.value, entry.toStatus.name,
                 java.sql.Timestamp.from(entry.occurredAt), java.sql.Timestamp.from(entry.occurredAt), order.customerId.value,
             )
+            if (insertedNotifications.any { it["state"] == "FAILED" && it["last_error"] == "Recipient missing" }) {
+                telemetry.notificationFailed(ErrorCategory.RECIPIENT_MISSING)
+            }
         }
         return findById(order.id) ?: order
     }
 
     override fun findById(id: ServiceOrderId): ServiceOrder? = orders.findById(id.value).orElse(null)?.toDomain()
     override fun findByIdForUpdate(id: ServiceOrderId): ServiceOrder? = orders.findLocked(id.value)?.toDomain()
+    override fun findOwnedById(id: ServiceOrderId, customerId: CustomerId): ServiceOrder? =
+        orders.findByIdAndCustomerId(id.value, customerId.value)?.toDomain()
 
     override fun findByTrackingHash(id: ServiceOrderId, trackingTokenHash: String, now: Instant): ServiceOrder? =
         orders.findByIdAndTrackingTokenHashAndTrackingRevokedAtIsNull(id.value, trackingTokenHash)
@@ -236,6 +248,16 @@ class ServiceOrderPersistenceAdapter(
     override fun list(status: ServiceOrderStatus?, page: Int, size: Int): PageResponse<ServiceOrder> {
         val pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"))
         val result = if (status == null) orders.findAll(pageable) else orders.findAllByStatus(status, pageable)
+        return PageResponse(result.content.toDomains(), result.number, result.size, result.totalElements, result.totalPages)
+    }
+
+    override fun listOwned(customerId: CustomerId, status: ServiceOrderStatus?, page: Int, size: Int): PageResponse<ServiceOrder> {
+        val pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"))
+        val result = if (status == null) {
+            orders.findAllByCustomerId(customerId.value, pageable)
+        } else {
+            orders.findAllByCustomerIdAndStatus(customerId.value, status, pageable)
+        }
         return PageResponse(result.content.toDomains(), result.number, result.size, result.totalElements, result.totalPages)
     }
 

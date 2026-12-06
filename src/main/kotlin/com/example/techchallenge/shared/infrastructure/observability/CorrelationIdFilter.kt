@@ -5,13 +5,15 @@ import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import org.slf4j.LoggerFactory
 import org.slf4j.MDC
+import org.springframework.core.Ordered
 import org.springframework.stereotype.Component
 import org.springframework.web.filter.OncePerRequestFilter
 import java.util.UUID
-import kotlin.system.measureNanoTime
 
 @Component
-class CorrelationIdFilter : OncePerRequestFilter() {
+class CorrelationIdFilter : OncePerRequestFilter(), Ordered {
+    override fun getOrder(): Int = Ordered.HIGHEST_PRECEDENCE
+
     override fun doFilterInternal(
         request: HttpServletRequest,
         response: HttpServletResponse,
@@ -23,22 +25,23 @@ class CorrelationIdFilter : OncePerRequestFilter() {
         request.setAttribute(ATTRIBUTE_NAME, correlationId)
         response.setHeader(HEADER_NAME, correlationId)
 
-        val elapsedNanos = measureNanoTime {
-            MDC.put(MDC_KEY, correlationId)
+        MDC.put(MDC_KEY, correlationId)
+        try {
+            val startNanos = System.nanoTime()
             try {
                 filterChain.doFilter(request, response)
             } finally {
-                MDC.remove(MDC_KEY)
+                requestLogger.info(
+                    "http_request method={} path={} status={} durationMs={}",
+                    request.method,
+                    sanitizePath(request.requestURI),
+                    response.status,
+                    (System.nanoTime() - startNanos) / NANOS_PER_MILLISECOND,
+                )
             }
+        } finally {
+            MDC.remove(MDC_KEY)
         }
-
-        requestLogger.info(
-            "http_request method={} path={} status={} durationMs={}",
-            request.method,
-            sanitizePath(request.requestURI),
-            response.status,
-            elapsedNanos / NANOS_PER_MILLISECOND,
-        )
     }
 
     private fun isValidCorrelationId(value: String): Boolean = CORRELATION_ID_PATTERN.matches(value)

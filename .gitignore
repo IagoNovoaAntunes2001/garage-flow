@@ -62,3 +62,7 @@ __pycache__/
 kubeconfig*
 *.secret.yaml
 *.secret.yml
+k8s/secret.yaml
+k8s/secret.yml
+k8s/datadog/secret.yaml
+k8s/datadog/secret.yml

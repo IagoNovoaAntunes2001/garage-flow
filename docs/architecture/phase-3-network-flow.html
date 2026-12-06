@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Garage Flow — fluxo de tráfego EKS</title>
+  <style>
+    :root {
+      --bg: #08111f;
+      --panel: rgba(15, 27, 48, 0.88);
+      --panel-strong: rgba(18, 34, 61, 0.96);
+      --line: #36506f;
+      --text: #e8f1ff;
+      --muted: #a9bad2;
+      --blue: #58a6ff;
+      --cyan: #39d5c0;
+      --green: #6fdd8b;
+      --yellow: #ffd166;
+      --orange: #ff9f5a;
+      --purple: #b892ff;
+      --red: #ff6b6b;
+      --shadow: 0 22px 80px rgba(0, 0, 0, 0.38);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 20% -10%, rgba(88, 166, 255, 0.28), transparent 35%),
+        radial-gradient(circle at 85% 5%, rgba(184, 146, 255, 0.22), transparent 32%),
+        linear-gradient(135deg, #07101d 0%, #0b1526 55%, #08111f 100%);
+    }
+
+    main {
+      width: min(1220px, calc(100vw - 32px));
+      margin: 0 auto;
+      padding: 36px 0 56px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 24px;
+      margin-bottom: 26px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 4vw, 46px);
+      line-height: 1.04;
+      letter-spacing: -0.04em;
+    }
+
+    .subtitle {
+      max-width: 760px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 17px;
+      line-height: 1.55;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 18px;
+    }
+
+    .badge {
+      border: 1px solid rgba(88, 166, 255, 0.35);
+      background: rgba(88, 166, 255, 0.12);
+      color: #cfe5ff;
+      border-radius: 999px;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    .hero {
+      overflow: hidden;
+      border: 1px solid rgba(116, 152, 195, 0.26);
+      border-radius: 28px;
+      background: linear-gradient(180deg, rgba(13, 26, 47, 0.94), rgba(8, 17, 31, 0.94));
+      box-shadow: var(--shadow);
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 22px;
+      border-bottom: 1px solid rgba(116, 152, 195, 0.2);
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+      background: var(--blue);
+      box-shadow: 0 0 18px currentColor;
+    }
+
+    .dot.green { background: var(--green); }
+    .dot.yellow { background: var(--yellow); }
+    .dot.purple { background: var(--purple); }
+
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      min-height: 580px;
+    }
+
+    .flow-packet {
+      filter: drop-shadow(0 0 7px rgba(57, 213, 192, 0.9));
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      margin-top: 20px;
+    }
+
+    .card {
+      border: 1px solid rgba(116, 152, 195, 0.24);
+      border-radius: 22px;
+      padding: 21px;
+      background: var(--panel);
+      box-shadow: 0 16px 50px rgba(0, 0, 0, 0.22);
+    }
+
+    .card.wide { grid-column: span 2; }
+    .card.full { grid-column: 1 / -1; }
+
+    .card h2, .card h3 {
+      margin: 0 0 10px;
+      letter-spacing: -0.02em;
+    }
+
+    .card h2 { font-size: 22px; }
+    .card h3 { font-size: 18px; }
+
+    .card p, .card li {
+      color: var(--muted);
+      line-height: 1.58;
+      font-size: 14.5px;
+    }
+
+    .card ul, .card ol { padding-left: 20px; margin-bottom: 0; }
+    .card li + li { margin-top: 7px; }
+
+    code {
+      color: #d7ecff;
+      background: rgba(88, 166, 255, 0.13);
+      border: 1px solid rgba(88, 166, 255, 0.18);
+      border-radius: 6px;
+      padding: 1px 5px;
+      font-size: 0.92em;
+    }
+
+    .mini-flow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin: 12px 0;
+      font-size: 13px;
+      color: #d7ecff;
+    }
+
+    .mini-flow span {
+      padding: 7px 9px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .mini-flow b { color: var(--cyan); }
+
+    .callout {
+      margin-top: 14px;
+      padding: 13px 14px;
+      border-radius: 15px;
+      border: 1px solid rgba(255, 209, 102, 0.28);
+      background: rgba(255, 209, 102, 0.09);
+      color: #ffe2a0;
+      line-height: 1.5;
+      font-size: 14px;
+    }
+
+    .compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    .compare-box {
+      border-radius: 16px;
+      padding: 15px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .compare-box strong {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+
+    .footer-note {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 18px;
+      text-align: center;
+    }
+
+    @media (max-width: 900px) {
+      header { flex-direction: column; }
+      .grid { grid-template-columns: 1fr; }
+      .card.wide { grid-column: auto; }
+      .compare { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      body { background: white; color: #111; }
+      .hero, .card { box-shadow: none; background: white; color: #111; }
+      .subtitle, .card p, .card li, .footer-note { color: #333; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Garage Flow — quem balanceia o quê?</h1>
+      <p class="subtitle">
+        O NLB conhece <strong>nodes</strong>. O Service Kubernetes conhece <strong>pods prontos</strong>.
+        São duas camadas de balanceamento diferentes, e nenhuma delas é “uma instância por node”.
+      </p>
+      <div class="badge-row">
+        <span class="badge">1 NLB</span>
+        <span class="badge">1 target group</span>
+        <span class="badge">1 Service cluster-wide</span>
+        <span class="badge">2+ nodes</span>
+        <span class="badge">2+ pods</span>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero" aria-label="Diagrama do fluxo de tráfego">
+    <div class="hero-top">
+      <span>Fluxo protegido até os pods no EKS</span>
+      <div class="legend">
+        <span><i class="dot"></i> entrada/roteamento</span>
+        <span><i class="dot purple"></i> autenticação</span>
+        <span><i class="dot green"></i> alvo saudável</span>
+        <span><i class="dot yellow"></i> camada virtual Kubernetes</span>
+      </div>
+    </div>
+
+    <svg viewBox="0 0 1220 760" role="img" aria-labelledby="svg-title svg-desc">
+      <title id="svg-title">Fluxo do API Gateway ao EKS</title>
+      <desc id="svg-desc">Cliente chama API Gateway, authorizer valida JWT, VPC Link encaminha ao NLB, NLB escolhe node e Service Kubernetes escolhe pod.</desc>
+
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#39d5c0" />
+        </marker>
+        <marker id="arrow-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#7f95ad" />
+        </marker>
+        <linearGradient id="nodeGrad" x1="0" x2="1">
+          <stop offset="0" stop-color="#14345c" />
+          <stop offset="1" stop-color="#102642" />
+        </linearGradient>
+        <linearGradient id="serviceGrad" x1="0" x2="1">
+          <stop offset="0" stop-color="#3a2b10" />
+          <stop offset="1" stop-color="#3f3517" />
+        </linearGradient>
+        <filter id="softGlow" x="-40%" y="-40%" width="180%" height="180%">
+          <feGaussianBlur stdDeviation="4" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+        <path id="path-public" d="M 165 92 L 255 92 L 395 45 L 485 45" />
+        <path id="path-protected" d="M 165 92 L 255 92 L 395 165 L 485 165" />
+        <path id="path-backend" d="M 765 165 L 850 165 L 965 165 L 1020 165" />
+        <path id="path-nlb-node-a" d="M 1060 218 C 980 270, 600 272, 390 320" />
+        <path id="path-nlb-node-b" d="M 1115 218 C 1120 278, 955 285, 846 320" />
+        <path id="path-service" d="M 610 402 L 610 500" />
+        <path id="path-pod-a" d="M 560 558 C 510 590, 430 600, 390 626" />
+        <path id="path-pod-b" d="M 665 558 C 715 590, 795 600, 835 626" />
+      </defs>
+
+      <!-- cluster boundary -->
+      <rect x="110" y="285" width="1000" height="430" rx="28" fill="rgba(88,166,255,0.035)" stroke="#31557c" stroke-dasharray="8 8" />
+      <text x="140" y="318" fill="#9fc4e8" font-size="15" font-weight="700">EKS cluster — os nodes são portas de entrada; o Service é lógico no cluster inteiro</text>
+
+      <!-- client -->
+      <rect x="35" y="58" width="130" height="70" rx="16" fill="#13233d" stroke="#4c6f98" />
+      <text x="100" y="86" fill="#e8f1ff" font-size="16" font-weight="800" text-anchor="middle">Cliente</text>
+      <text x="100" y="108" fill="#a9bad2" font-size="12" text-anchor="middle">HTTPS público</text>
+
+      <!-- api gateway -->
+      <rect x="255" y="48" width="150" height="90" rx="18" fill="#102b4a" stroke="#58a6ff" stroke-width="2" />
+      <text x="330" y="78" fill="#e8f1ff" font-size="17" font-weight="800" text-anchor="middle">API Gateway</text>
+      <text x="330" y="99" fill="#a9bad2" font-size="12" text-anchor="middle">rotas públicas/protegidas</text>
+      <text x="330" y="119" fill="#39d5c0" font-size="11" text-anchor="middle">entrada única HTTP API</text>
+
+      <line x1="165" y1="92" x2="255" y2="92" stroke="#39d5c0" stroke-width="3" marker-end="url(#arrow)" />
+
+      <!-- auth lambda -->
+      <rect x="485" y="10" width="230" height="72" rx="18" fill="#2a1d45" stroke="#b892ff" stroke-width="2" />
+      <text x="600" y="37" fill="#e8f1ff" font-size="16" font-weight="800" text-anchor="middle">Lambda customer-auth</text>
+      <text x="600" y="58" fill="#cabbe9" font-size="12" text-anchor="middle">valida CPF e emite JWT CUSTOMER</text>
+      <path d="M 405 92 C 435 92, 445 45, 485 45" fill="none" stroke="#b892ff" stroke-width="2.5" stroke-dasharray="7 6" marker-end="url(#arrow-muted)" />
+      <text x="438" y="35" fill="#cabbe9" font-size="11">POST /auth/customer/token</text>
+
+      <!-- customer db lookup -->
+      <rect x="765" y="10" width="170" height="72" rx="18" fill="#12233a" stroke="#486987" />
+      <text x="850" y="38" fill="#e8f1ff" font-size="15" font-weight="800" text-anchor="middle">RDS PostgreSQL</text>
+      <text x="850" y="59" fill="#a9bad2" font-size="12" text-anchor="middle">consulta cliente read-only</text>
+      <line x1="715" y1="46" x2="765" y2="46" stroke="#7f95ad" stroke-width="2" marker-end="url(#arrow-muted)" />
+
+      <!-- authorizer -->
+      <rect x="485" y="120" width="230" height="90" rx="18" fill="#2a1d45" stroke="#b892ff" stroke-width="2" />
+      <text x="600" y="148" fill="#e8f1ff" font-size="16" font-weight="800" text-anchor="middle">Lambda authorizer</text>
+      <text x="600" y="170" fill="#cabbe9" font-size="12" text-anchor="middle">valida assinatura, expiração,</text>
+      <text x="600" y="188" fill="#cabbe9" font-size="12" text-anchor="middle">issuer, audience e role</text>
+      <path d="M 405 92 C 430 92, 447 165, 485 165" fill="none" stroke="#b892ff" stroke-width="2.5" marker-end="url(#arrow-muted)" />
+      <text x="423" y="157" fill="#cabbe9" font-size="11">rota protegida</text>
+
+      <!-- vpc link -->
+      <rect x="765" y="120" width="150" height="90" rx="18" fill="#0f2b36" stroke="#39d5c0" stroke-width="2" />
+      <text x="840" y="150" fill="#e8f1ff" font-size="16" font-weight="800" text-anchor="middle">VPC Link</text>
+      <text x="840" y="172" fill="#9edfd6" font-size="12" text-anchor="middle">ponte privada do</text>
+      <text x="840" y="190" fill="#9edfd6" font-size="12" text-anchor="middle">API Gateway para a VPC</text>
+      <line x1="715" y1="165" x2="765" y2="165" stroke="#39d5c0" stroke-width="3" marker-end="url(#arrow)" />
+
+      <!-- nlb -->
+      <rect x="1020" y="104" width="150" height="122" rx="20" fill="#0f2b36" stroke="#39d5c0" stroke-width="2.5" />
+      <text x="1095" y="133" fill="#e8f1ff" font-size="17" font-weight="800" text-anchor="middle">NLB interno</text>
+      <text x="1095" y="154" fill="#9edfd6" font-size="12" text-anchor="middle">listener TCP :80</text>
+      <text x="1095" y="174" fill="#ffd166" font-size="12" text-anchor="middle">target_type: instance</text>
+      <text x="1095" y="194" fill="#a9bad2" font-size="11" text-anchor="middle">não conhece pods</text>
+      <line x1="915" y1="165" x2="1020" y2="165" stroke="#39d5c0" stroke-width="3" marker-end="url(#arrow)" />
+
+      <!-- target group annotation -->
+      <rect x="930" y="236" width="270" height="55" rx="14" fill="rgba(255,209,102,0.08)" stroke="rgba(255,209,102,0.45)" />
+      <text x="1065" y="257" fill="#ffe2a0" font-size="12.5" font-weight="800" text-anchor="middle">Target group: instâncias do node group</text>
+      <text x="1065" y="277" fill="#d8bd81" font-size="11.5" text-anchor="middle">health check HTTP :30081 /actuator/health/readiness</text>
+
+      <!-- nodes -->
+      <rect x="225" y="345" width="330" height="105" rx="20" fill="url(#nodeGrad)" stroke="#4f7eb0" stroke-width="2" />
+      <text x="390" y="374" fill="#e8f1ff" font-size="17" font-weight="800" text-anchor="middle">Node A — EC2/EKS worker</text>
+      <text x="390" y="397" fill="#9fc4e8" font-size="12.5" text-anchor="middle">aceita tráfego em NodePort 30080/30081</text>
+      <text x="390" y="420" fill="#a9bad2" font-size="12" text-anchor="middle">kube-proxy programa as regras do Service aqui</text>
+      <circle cx="245" cy="365" r="7" fill="#6fdd8b" filter="url(#softGlow)" />
+      <text x="260" y="369" fill="#6fdd8b" font-size="11">healthy target</text>
+
+      <rect x="680" y="345" width="330" height="105" rx="20" fill="url(#nodeGrad)" stroke="#4f7eb0" stroke-width="2" />
+      <text x="845" y="374" fill="#e8f1ff" font-size="17" font-weight="800" text-anchor="middle">Node B — EC2/EKS worker</text>
+      <text x="845" y="397" fill="#9fc4e8" font-size="12.5" text-anchor="middle">o mesmo NodePort existe aqui também</text>
+      <text x="845" y="420" fill="#a9bad2" font-size="12" text-anchor="middle">qualquer node pode receber a conexão</text>
+      <circle cx="700" cy="365" r="7" fill="#6fdd8b" filter="url(#softGlow)" />
+      <text x="715" y="369" fill="#6fdd8b" font-size="11">healthy target</text>
+
+      <path d="M 1060 218 C 980 270, 600 272, 390 320" fill="none" stroke="#39d5c0" stroke-width="3" marker-end="url(#arrow)" />
+      <path d="M 1115 218 C 1120 278, 955 285, 846 320" fill="none" stroke="#39d5c0" stroke-width="3" marker-end="url(#arrow)" />
+      <text x="548" y="278" fill="#9edfd6" font-size="12">nova conexão → target saudável Node A ou B :30080</text>
+
+      <!-- service -->
+      <rect x="430" y="495" width="360" height="75" rx="24" fill="url(#serviceGrad)" stroke="#ffd166" stroke-width="2.5" />
+      <text x="610" y="525" fill="#fff0c2" font-size="18" font-weight="900" text-anchor="middle">Service Kubernetes `garage-flow`</text>
+      <text x="610" y="548" fill="#e3c985" font-size="12.5" text-anchor="middle">1 Service lógico, cluster-wide · selector app=garage-flow</text>
+
+      <path d="M 390 450 C 420 475, 505 487, 535 498" fill="none" stroke="#ffd166" stroke-width="3" marker-end="url(#arrow-muted)" />
+      <path d="M 845 450 C 815 475, 720 487, 688 498" fill="none" stroke="#ffd166" stroke-width="3" marker-end="url(#arrow-muted)" />
+      <text x="610" y="475" fill="#ffd166" font-size="12" text-anchor="middle">kube-proxy pode encaminhar para um endpoint no mesmo node ou no outro</text>
+
+      <!-- pods -->
+      <rect x="250" y="625" width="285" height="72" rx="20" fill="#102e25" stroke="#6fdd8b" stroke-width="2" />
+      <text x="392" y="653" fill="#e8f1ff" font-size="16" font-weight="800" text-anchor="middle">Pod A · aplicação :8080</text>
+      <text x="392" y="674" fill="#a9d8b8" font-size="12" text-anchor="middle">endpoint Ready do Service</text>
+
+      <rect x="695" y="625" width="285" height="72" rx="20" fill="#102e25" stroke="#6fdd8b" stroke-width="2" />
+      <text x="837" y="653" fill="#e8f1ff" font-size="16" font-weight="800" text-anchor="middle">Pod B · aplicação :8080</text>
+      <text x="837" y="674" fill="#a9d8b8" font-size="12" text-anchor="middle">endpoint Ready do Service</text>
+
+      <path d="M 560 558 C 510 590, 430 600, 390 626" fill="none" stroke="#6fdd8b" stroke-width="3" marker-end="url(#arrow)" />
+      <path d="M 665 558 C 715 590, 795 600, 835 626" fill="none" stroke="#6fdd8b" stroke-width="3" marker-end="url(#arrow)" />
+
+      <!-- animated packets -->
+      <circle class="flow-packet" r="5" fill="#39d5c0">
+        <animateMotion dur="4.5s" repeatCount="indefinite"><mpath href="#path-protected" /></animateMotion>
+      </circle>
+      <circle class="flow-packet" r="5" fill="#39d5c0">
+        <animateMotion dur="3.2s" repeatCount="indefinite"><mpath href="#path-backend" /></animateMotion>
+      </circle>
+      <circle class="flow-packet" r="5" fill="#39d5c0">
+        <animateMotion dur="4s" repeatCount="indefinite"><mpath href="#path-nlb-node-a" /></animateMotion>
+      </circle>
+      <circle class="flow-packet" r="5" fill="#39d5c0">
+        <animateMotion dur="4s" begin="1.4s" repeatCount="indefinite"><mpath href="#path-nlb-node-b" /></animateMotion>
+      </circle>
+      <circle class="flow-packet" r="5" fill="#6fdd8b">
+        <animateMotion dur="3.5s" repeatCount="indefinite"><mpath href="#path-pod-a" /></animateMotion>
+      </circle>
+      <circle class="flow-packet" r="5" fill="#6fdd8b">
+        <animateMotion dur="3.5s" begin="1s" repeatCount="indefinite"><mpath href="#path-pod-b" /></animateMotion>
+      </circle>
+    </svg>
+  </section>
+
+  <section class="grid">
+    <article class="card">
+      <h3>1. Como o NLB sabe quais nodes existem?</h3>
+      <p>
+        O node group do EKS cria os workers em um Auto Scaling Group. O Terraform associa esse grupo ao
+        <strong>target group</strong> do NLB. Assim, cada instância/node que entra no grupo é registrada como target.
+      </p>
+      <div class="mini-flow">
+        <span>node entra no ASG</span><b>→</b><span>target registrado</span><b>→</b><span>health check 30081</span><b>→</b><span>healthy/unhealthy</span>
+      </div>
+      <p>O NLB não sabe o que é pod, Deployment ou HPA. Ele só conhece instâncias saudáveis na porta NodePort.</p>
+    </article>
+
+    <article class="card">
+      <h3>2. Como o Service sabe quais pods existem?</h3>
+      <p>
+        O Service usa o selector <code>app=garage-flow</code>. O Kubernetes observa os pods com esse label e coloca
+        nos endpoints somente os pods que passaram na readiness probe.
+      </p>
+      <ul>
+        <li>pod criado, mas ainda não Ready → não recebe tráfego;</li>
+        <li>pod Ready → vira endpoint;</li>
+        <li>pod falhou/readiness caiu → sai dos endpoints;</li>
+        <li>pod removido → endpoint desaparece.</li>
+      </ul>
+    </article>
+
+    <article class="card">
+      <h3>3. É um Service por node?</h3>
+      <p>
+        Não. Existe <strong>um Service lógico</strong>. O kube-proxy de cada node implementa regras para esse mesmo Service.
+        Por isso o NodePort <code>30080</code> existe em todos os nodes, mas todos apontam para o mesmo conjunto de endpoints.
+      </p>
+      <div class="callout">
+        Com <code>externalTrafficPolicy: Cluster</code> — o padrão atual — tráfego que entra no Node A pode terminar em um pod no Node B.
+      </div>
+    </article>
+
+    <article class="card wide">
+      <h3>4. O que o Lambda authorizer faz — e o que ele não faz?</h3>
+      <p>
+        O authorizer é a primeira barreira da rota protegida. Ele valida o JWT antes do tráfego chegar ao backend:
+        assinatura, expiração, issuer, audience e papel ADMIN/CUSTOMER. Se o token é inválido, a resposta normalmente para no API Gateway.
+      </p>
+      <p>
+        Ele <strong>não substitui</strong> a autorização de domínio dentro da aplicação. Mesmo com JWT CUSTOMER válido,
+        a aplicação ainda verifica se o <code>sub</code> do token é dono da OS consultada. Por isso um customer não consegue ler a OS de outro.
+      </p>
+      <div class="mini-flow">
+        <span>API Gateway</span><b>→</b><span>JWT válido?</span><b>→</b><span>VPC Link/NLB/EKS</span><b>→</b><span>app valida dono da OS</span>
+      </div>
+    </article>
+
+    <article class="card">
+      <h3>5. Por que VPC Link?</h3>
+      <p>
+        O API Gateway é um serviço público/gerenciado. O NLB e os pods estão em subnets privadas.
+        O VPC Link é a ponte gerenciada que permite ao API Gateway chamar o NLB interno sem expor o backend diretamente na internet.
+      </p>
+    </article>
+
+    <article class="card full">
+      <h2>Por que EKS e não ECS?</h2>
+      <p>
+        A resposta curta: porque o desafio exige <strong>cluster Kubernetes escalável</strong>, e a arquitetura usa recursos do ecossistema Kubernetes.
+        ECS seria mais simples e AWS-native, mas não atenderia tão diretamente esse requisito.
+      </p>
+      <div class="compare">
+        <div class="compare-box">
+          <strong>O que EKS/Kubernetes entrega aqui</strong>
+          <ul>
+            <li>HPA nativo para escalar pods por CPU/memória;</li>
+            <li>NetworkPolicy para isolar ingress/egress no namespace;</li>
+            <li>Secrets Store CSI Driver para montar secrets do Secrets Manager;</li>
+            <li>ServiceAccount + Pod Identity para identidade de workload;</li>
+            <li>probes, endpoints, Services e rollout padronizados Kubernetes;</li>
+            <li>portabilidade conceitual: manifests podem rodar em outro cluster Kubernetes.</li>
+          </ul>
+        </div>
+        <div class="compare-box">
+          <strong>O que ECS faria diferente</strong>
+          <ul>
+            <li>seria mais simples operacionalmente e mais integrado à AWS;</li>
+            <li>usaria services/tasks do ECS em vez de Deployments/pods;</li>
+            <li>não teria o mesmo modelo Kubernetes de HPA/NetworkPolicy/CSI;</li>
+            <li>poderia reduzir complexidade, mas ficaria menos alinhado ao enunciado;</li>
+            <li>a portabilidade Kubernetes seria perdida.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="callout">
+        Trade-off assumido: EKS custa mais em operação e complexidade, mas atende melhor ao requisito explícito de Kubernetes e ao desenho de segurança/observabilidade escolhido.
+      </div>
+    </article>
+
+    <article class="card full">
+      <h2>Resumo mental</h2>
+      <ol>
+        <li>API Gateway recebe a requisição pública.</li>
+        <li>Rotas protegidas passam primeiro pelo Lambda authorizer.</li>
+        <li>Se autorizado, o tráfego entra na VPC pelo VPC Link.</li>
+        <li>O NLB escolhe um node saudável registrado no target group.</li>
+        <li>O node recebe no NodePort, mas não precisa ter o pod localmente.</li>
+        <li>As regras do Service escolhem um pod Ready entre os endpoints.</li>
+        <li>O container da aplicação responde na porta 8080.</li>
+      </ol>
+    </article>
+  </section>
+
+  <p class="footer-note">
+    Diagrama didático da arquitetura de homologação. Não contém secrets, account IDs ou dados sensíveis.
+  </p>
+</main>
+</body>
+</html>

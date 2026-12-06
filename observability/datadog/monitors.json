@@ -1,0 +1,348 @@
+{
+  "schema_version": "garage-flow.monitors.v1",
+  "site": "datadoghq.com",
+  "default_env": "homologacao",
+  "status": "applied_reconciled_with_email_channel_not_versioned",
+  "application_notes": [
+    "Aplicar ou reconciliar somente após autorização explícita; os objetos em monitors[].payload são corpos de POST /api/v1/monitor e metadados locais ficam fora do payload.",
+    "Nenhum destinatário externo é versionado. O canal de e-mail escolhido pelo responsável foi configurado diretamente nos monitores remotos em 2026-12-04; uma reaplicação futura deve preservar ou mesclar esse canal externo em vez de apagá-lo.",
+    "Consultas complexas foram validadas na conta autorizada em 2026-12-04, incluindo taxa 5xx com volume mínimo, latência por evaluation aggregation e restarts por monotonic_diff.",
+    "Aplicados em 2026-12-04 somente com prefixo Garage Flow — e tags project/service/env. Nove monitores existem na organização compartilhada; nenhum recurso DossiVerde foi alterado.",
+    "A falha controlada T039 mostrou que contadores OpenMetrics esparsos deixam de reportar após a correção; sem default_zero, a avaliação é ignorada e o monitor preserva Alert/Warn. As queries de lease_expired, delivery_failed e integration_errors foram reconciliadas remotamente com default_zero e terminaram OK em 2026-12-04T18:27Z.",
+    "A tag notification-channel:pending-t038 permanece nos payloads/remotos aplicados por compatibilidade histórica, mas não representa mais uma pendência operacional depois da configuração externa do canal; revisar essa tag somente em uma reconciliação futura explicitamente autorizada."
+  ],
+  "monitors": [
+    {
+      "key": "notification-lease-expired",
+      "severity": "high",
+      "runbook": "docs/operations/runbook-os-processing-failures.md",
+      "query_validation": "validated_api_2026-12-04",
+      "payload": {
+        "name": "Garage Flow — falha crítica de notificação por lease expirado",
+        "type": "query alert",
+        "query": "sum(last_10m):default_zero(sum:garage_flow.status_notifications_failed.count{service:garage-flow,env:homologacao,error_type:lease_expired}.as_count()) >= 1",
+        "message": "Pelo menos uma notificação de OS esgotou tentativas por lease expirado na janela de 10 minutos.\nAmbiente: `homologacao`; serviço: `garage-flow`; categoria: `lease_expired`.\nAção inicial: seguir `docs/operations/runbook-os-processing-failures.md` e consultar o dashboard `Garage Flow — Ordens de serviço`.\n\nSem destinatário externo nesta definição versionada: T038 deve configurar o canal autorizado fora do repositório antes que o alerta seja considerado operacional. Não gravar e-mails, webhooks ou tokens aqui.",
+        "priority": 1,
+        "tags": [
+          "project:garage-flow",
+          "service:garage-flow",
+          "env:homologacao",
+          "severity:high",
+          "managed-by:repository",
+          "notification-channel:pending-t038"
+        ],
+        "options": {
+          "thresholds": {
+            "critical": 1
+          },
+          "notify_no_data": false,
+          "notify_audit": false,
+          "include_tags": true,
+          "require_full_window": false,
+          "evaluation_delay": 60,
+          "renotify_interval": 60,
+          "renotify_statuses": [
+            "alert"
+          ],
+          "timeout_h": 0
+        }
+      }
+    },
+    {
+      "key": "notification-delivery-failed",
+      "severity": "high",
+      "runbook": "docs/operations/runbook-os-processing-failures.md",
+      "query_validation": "validated_api_2026-12-04",
+      "payload": {
+        "name": "Garage Flow — falhas repetidas de entrega de notificação",
+        "type": "query alert",
+        "query": "sum(last_10m):default_zero(sum:garage_flow.status_notifications_failed.count{service:garage-flow,env:homologacao,error_type:delivery_failed}.as_count()) >= 3",
+        "message": "Três ou mais falhas de entrega de notificação de OS ocorreram em 10 minutos.\nAmbiente: `homologacao`; serviço: `garage-flow`; categoria: `delivery_failed`.\nAção inicial: seguir `docs/operations/runbook-os-processing-failures.md` e verificar SMTP/serviço de e-mail, retries e categoria de erro.\n\nSem destinatário externo nesta definição versionada: T038 deve configurar o canal autorizado fora do repositório antes que o alerta seja considerado operacional. Não gravar e-mails, webhooks ou tokens aqui.",
+        "priority": 1,
+        "tags": [
+          "project:garage-flow",
+          "service:garage-flow",
+          "env:homologacao",
+          "severity:high",
+          "managed-by:repository",
+          "notification-channel:pending-t038"
+        ],
+        "options": {
+          "thresholds": {
+            "critical": 3,
+            "warning": 1
+          },
+          "notify_no_data": false,
+          "notify_audit": false,
+          "include_tags": true,
+          "require_full_window": false,
+          "evaluation_delay": 60,
+          "renotify_interval": 60,
+          "renotify_statuses": [
+            "alert"
+          ],
+          "timeout_h": 0
+        }
+      }
+    },
+    {
+      "key": "http-5xx-rate-high",
+      "severity": "high",
+      "runbook": "docs/operations/runbook-application-health.md",
+      "query_validation": "validated_api_2026-12-04",
+      "payload": {
+        "name": "Garage Flow — taxa elevada de erros HTTP 5xx",
+        "type": "query alert",
+        "query": "avg(last_10m):(count:garage_flow.http_server_requests_seconds{service:garage-flow,env:homologacao,outcome:SERVER_ERROR}.as_count() / count:garage_flow.http_server_requests_seconds{service:garage-flow,env:homologacao}.as_count()) * is_greater(count:garage_flow.http_server_requests_seconds{service:garage-flow,env:homologacao}.as_count(), 20) > 0.05",
+        "message": "Taxa de 5xx acima de 5% por 10 minutos com pelo menos 20 requisições na janela.\nComparar com deploy/versão no dashboard `Garage Flow — Operação`, identificar rotas afetadas e correlacionar logs por `correlationId`.\nAção inicial: seguir `docs/operations/runbook-application-health.md`.\n\nSem destinatário externo nesta definição versionada: T038 deve configurar o canal autorizado fora do repositório antes que o alerta seja considerado operacional. Não gravar e-mails, webhooks ou tokens aqui.",
+        "priority": 1,
+        "tags": [
+          "project:garage-flow",
+          "service:garage-flow",
+          "env:homologacao",
+          "severity:high",
+          "managed-by:repository",
+          "notification-channel:pending-t038"
+        ],
+        "options": {
+          "thresholds": {
+            "critical": 0.05,
+            "warning": 0.03
+          },
+          "notify_no_data": false,
+          "notify_audit": false,
+          "include_tags": true,
+          "require_full_window": false,
+          "evaluation_delay": 60,
+          "renotify_interval": 60,
+          "renotify_statuses": [
+            "alert"
+          ],
+          "timeout_h": 0
+        }
+      }
+    },
+    {
+      "key": "http-latency-p95-high",
+      "severity": "medium",
+      "runbook": "docs/operations/runbook-application-health.md",
+      "query_validation": "validated_api_2026-12-04",
+      "payload": {
+        "name": "Garage Flow — latência p95 elevada em endpoints críticos",
+        "type": "query alert",
+        "query": "percentile(last_15m):p95:garage_flow.http_server_requests_seconds{service:garage-flow,env:homologacao} > 0.5",
+        "message": "p95 HTTP acima de 500 ms por 15 minutos. Validar carga, rotas afetadas, CPU/memória, RDS e comparação com baseline antes de escalar.\nAção inicial: seguir `docs/operations/runbook-application-health.md`.\n\nSem destinatário externo nesta definição versionada: T038 deve configurar o canal autorizado fora do repositório antes que o alerta seja considerado operacional. Não gravar e-mails, webhooks ou tokens aqui.",
+        "priority": 3,
+        "tags": [
+          "project:garage-flow",
+          "service:garage-flow",
+          "env:homologacao",
+          "severity:medium",
+          "managed-by:repository",
+          "notification-channel:pending-t038"
+        ],
+        "options": {
+          "thresholds": {
+            "critical": 0.5,
+            "warning": 0.4
+          },
+          "notify_no_data": false,
+          "notify_audit": false,
+          "include_tags": true,
+          "require_full_window": false,
+          "evaluation_delay": 60,
+          "renotify_interval": 60,
+          "renotify_statuses": [
+            "alert"
+          ],
+          "timeout_h": 0
+        }
+      }
+    },
+    {
+      "key": "workload-cpu-saturation",
+      "severity": "medium",
+      "runbook": "docs/operations/runbook-application-health.md",
+      "query_validation": "validated_api_2026-12-04",
+      "payload": {
+        "name": "Garage Flow — saturação de CPU do workload",
+        "type": "query alert",
+        "query": "avg(last_15m):sum:kubernetes.cpu.usage.total{service:garage-flow,env:homologacao,kube_container_name:backend} / (sum:kubernetes.cpu.requests{service:garage-flow,env:homologacao,kube_container_name:backend} * 1000000000) > 0.85",
+        "message": "CPU do workload acima de 85% do request por 15 minutos. Verificar réplicas, HPA, distribuição por pod e latência associada.\nAção inicial: seguir `docs/operations/runbook-application-health.md`.\n\nSem destinatário externo nesta definição versionada: T038 deve configurar o canal autorizado fora do repositório antes que o alerta seja considerado operacional. Não gravar e-mails, webhooks ou tokens aqui.",
+        "priority": 3,
+        "tags": [
+          "project:garage-flow",
+          "service:garage-flow",
+          "env:homologacao",
+          "severity:medium",
+          "managed-by:repository",
+          "notification-channel:pending-t038"
+        ],
+        "options": {
+          "thresholds": {
+            "critical": 0.85,
+            "warning": 0.75
+          },
+          "notify_no_data": false,
+          "notify_audit": false,
+          "include_tags": true,
+          "require_full_window": false,
+          "evaluation_delay": 60,
+          "renotify_interval": 60,
+          "renotify_statuses": [
+            "alert"
+          ],
+          "timeout_h": 0
+        }
+      }
+    },
+    {
+      "key": "workload-memory-saturation",
+      "severity": "medium",
+      "runbook": "docs/operations/runbook-application-health.md",
+      "query_validation": "validated_api_2026-12-04",
+      "payload": {
+        "name": "Garage Flow — saturação de memória do workload",
+        "type": "query alert",
+        "query": "avg(last_15m):sum:kubernetes.memory.usage{service:garage-flow,env:homologacao,kube_container_name:backend} / sum:kubernetes.memory.requests{service:garage-flow,env:homologacao,kube_container_name:backend} > 0.9",
+        "message": "Memória do workload acima de 90% do request por 15 minutos. Verificar risco de OOM, restarts e necessidade de ajuste de requests/limits.\nAção inicial: seguir `docs/operations/runbook-application-health.md`.\n\nSem destinatário externo nesta definição versionada: T038 deve configurar o canal autorizado fora do repositório antes que o alerta seja considerado operacional. Não gravar e-mails, webhooks ou tokens aqui.",
+        "priority": 3,
+        "tags": [
+          "project:garage-flow",
+          "service:garage-flow",
+          "env:homologacao",
+          "severity:medium",
+          "managed-by:repository",
+          "notification-channel:pending-t038"
+        ],
+        "options": {
+          "thresholds": {
+            "critical": 0.9,
+            "warning": 0.8
+          },
+          "notify_no_data": false,
+          "notify_audit": false,
+          "include_tags": true,
+          "require_full_window": false,
+          "evaluation_delay": 60,
+          "renotify_interval": 60,
+          "renotify_statuses": [
+            "alert"
+          ],
+          "timeout_h": 0
+        }
+      }
+    },
+    {
+      "key": "workload-pod-restarts",
+      "severity": "high",
+      "runbook": "docs/operations/runbook-application-health.md",
+      "query_validation": "validated_api_2026-12-04",
+      "payload": {
+        "name": "Garage Flow — reinicializações anormais de pods",
+        "type": "query alert",
+        "query": "max(last_15m):monotonic_diff(default_zero(sum:kubernetes.containers.restarts{service:garage-flow,env:homologacao,kube_container_name:backend} by {pod_name})) > 2",
+        "message": "Mais de dois restarts de pods do workload em 15 minutos. Inspecionar eventos, motivo do restart, probes, uso de memória e último deploy.\nAção inicial: seguir `docs/operations/runbook-application-health.md`.\n\nSem destinatário externo nesta definição versionada: T038 deve configurar o canal autorizado fora do repositório antes que o alerta seja considerado operacional. Não gravar e-mails, webhooks ou tokens aqui.",
+        "priority": 1,
+        "tags": [
+          "project:garage-flow",
+          "service:garage-flow",
+          "env:homologacao",
+          "severity:high",
+          "managed-by:repository",
+          "notification-channel:pending-t038"
+        ],
+        "options": {
+          "thresholds": {
+            "critical": 2,
+            "warning": 1
+          },
+          "notify_no_data": false,
+          "notify_audit": false,
+          "include_tags": true,
+          "require_full_window": false,
+          "evaluation_delay": 60,
+          "renotify_interval": 60,
+          "renotify_statuses": [
+            "alert"
+          ],
+          "timeout_h": 0
+        }
+      }
+    },
+    {
+      "key": "telemetry-absent",
+      "severity": "high",
+      "runbook": "docs/operations/runbook-application-health.md",
+      "query_validation": "validated_api_2026-12-04",
+      "payload": {
+        "name": "Garage Flow — ausência de telemetria essencial da aplicação",
+        "type": "query alert",
+        "query": "avg(last_10m):avg:garage_flow.process_uptime_seconds{service:garage-flow,env:homologacao} < 0",
+        "message": "Sem dados essenciais da aplicação por 10 minutos durante a janela de validação/demonstração.\nVerificar scraping OpenMetrics na porta interna 8081, Datadog Agent, workload em execução e tags env/service/version.\nAção inicial: seguir `docs/operations/runbook-application-health.md`.\n\nSem destinatário externo nesta definição versionada: T038 deve configurar o canal autorizado fora do repositório antes que o alerta seja considerado operacional. Não gravar e-mails, webhooks ou tokens aqui.",
+        "priority": 1,
+        "tags": [
+          "project:garage-flow",
+          "service:garage-flow",
+          "env:homologacao",
+          "severity:high",
+          "managed-by:repository",
+          "notification-channel:pending-t038"
+        ],
+        "options": {
+          "thresholds": {
+            "critical": 0
+          },
+          "notify_no_data": true,
+          "notify_audit": false,
+          "include_tags": true,
+          "require_full_window": false,
+          "evaluation_delay": 60,
+          "renotify_interval": 60,
+          "renotify_statuses": [
+            "alert"
+          ],
+          "timeout_h": 0,
+          "no_data_timeframe": 10
+        }
+      }
+    },
+    {
+      "key": "integration-errors-high",
+      "severity": "medium",
+      "runbook": "docs/operations/runbook-os-processing-failures.md",
+      "query_validation": "validated_api_2026-12-04",
+      "payload": {
+        "name": "Garage Flow — crescimento de erros de integração externa",
+        "type": "query alert",
+        "query": "sum(last_10m):default_zero(sum:garage_flow.integration_errors.count{service:garage-flow,env:homologacao}.as_count()) >= 3",
+        "message": "Erros de integração externa atingiram o limite inicial de validação em 10 minutos.\nObservar dimensões controladas `integration` e `error_type`, sem usar IDs ou mensagens arbitrárias como dimensão.\nAção inicial: seguir `docs/operations/runbook-os-processing-failures.md`.\n\nSem destinatário externo nesta definição versionada: T038 deve configurar o canal autorizado fora do repositório antes que o alerta seja considerado operacional. Não gravar e-mails, webhooks ou tokens aqui.",
+        "priority": 2,
+        "tags": [
+          "project:garage-flow",
+          "service:garage-flow",
+          "env:homologacao",
+          "severity:medium",
+          "managed-by:repository",
+          "notification-channel:pending-t038"
+        ],
+        "options": {
+          "thresholds": {
+            "critical": 3,
+            "warning": 1
+          },
+          "notify_no_data": false,
+          "notify_audit": false,
+          "include_tags": true,
+          "require_full_window": false,
+          "evaluation_delay": 60,
+          "renotify_interval": 60,
+          "renotify_statuses": [
+            "alert"
+          ],
+          "timeout_h": 0
+        }
+      }
+    }
+  ]
+}

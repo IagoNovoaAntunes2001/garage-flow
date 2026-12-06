@@ -2,13 +2,13 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Garage Flow API",
-    "description": "Especificação OpenAPI gerada pela aplicação na fase 2.",
+    "description": "Automotive repair shop backend",
     "version": "1.0.0"
   },
   "servers": [
     {
-      "url": "/",
-      "description": "Origem da aplicação"
+      "url": "http://localhost",
+      "description": "Generated server url"
     }
   ],
   "paths": {
@@ -1426,12 +1426,111 @@
         }
       }
     },
+    "/api/v1/customer/service-orders": {
+      "get": {
+        "tags": [
+          "customer-service-order-controller"
+        ],
+        "operationId": "list_4",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "RECEIVED",
+                "IN_DIAGNOSIS",
+                "AWAITING_APPROVAL",
+                "IN_EXECUTION",
+                "FINISHED",
+                "DELIVERED"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponseServiceOrderDetailResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/customer/service-orders/{serviceOrderId}": {
+      "get": {
+        "tags": [
+          "customer-service-order-controller"
+        ],
+        "operationId": "detail",
+        "parameters": [
+          {
+            "name": "serviceOrderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceOrderDetailResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/vehicles": {
       "get": {
         "tags": [
           "vehicle-controller"
         ],
-        "operationId": "list_4",
+        "operationId": "list_5",
         "parameters": [
           {
             "name": "licensePlate",
@@ -1486,7 +1585,7 @@
         "tags": [
           "service-order-query-controller"
         ],
-        "operationId": "detail",
+        "operationId": "detail_1",
         "parameters": [
           {
             "name": "serviceOrderId",
@@ -2411,6 +2510,33 @@
           "name"
         ]
       },
+      "PageResponseServiceOrderDetailResponse": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceOrderDetailResponse"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "VehiclePageResponse": {
         "type": "object",
         "properties": {
@@ -2445,33 +2571,6 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CatalogServiceResponse"
-            }
-          },
-          "page": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "size": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "totalElements": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "totalPages": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
-      },
-      "PageResponseServiceOrderDetailResponse": {
-        "type": "object",
-        "properties": {
-          "content": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ServiceOrderDetailResponse"
             }
           },
           "page": {

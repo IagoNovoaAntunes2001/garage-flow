@@ -2,6 +2,12 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: garage-flow
+  namespace: homologacao
+  labels:
+    app: garage-flow
+    tags.datadoghq.com/env: "homologacao"
+    tags.datadoghq.com/service: "garage-flow"
+    tags.datadoghq.com/version: "replace-with-image-tag"
 spec:
   replicas: 2
   selector:
@@ -11,18 +17,77 @@ spec:
     metadata:
       labels:
         app: garage-flow
+        admission.datadoghq.com/enabled: "true"
+        tags.datadoghq.com/env: "homologacao"
+        tags.datadoghq.com/service: "garage-flow"
+        tags.datadoghq.com/version: "replace-with-image-tag"
+      annotations:
+        admission.datadoghq.com/java-lib.version: "v1.69.1"
+        ad.datadoghq.com/backend.logs: '[{"source":"java","service":"garage-flow","tags":["project:garage-flow"]}]'
+        ad.datadoghq.com/backend.checks: |
+          {
+            "openmetrics": {
+              "init_config": {},
+              "instances": [
+                {
+                  "openmetrics_endpoint": "http://%%host%%:8081/actuator/prometheus",
+                  "namespace": "garage_flow",
+                  "metrics": [
+                    {"garage_flow_service_orders": "service_orders"},
+                    {"garage_flow_service_order_status_transitions": "service_order_status_transitions"},
+                    {"garage_flow_service_order_status_duration_seconds": "service_order_status_duration_seconds"},
+                    {"garage_flow_service_order_external_decisions": "service_order_external_decisions"},
+                    {"garage_flow_status_notifications_sent": "status_notifications_sent"},
+                    {"garage_flow_status_notifications_failed": "status_notifications_failed"},
+                    {"garage_flow_integration_errors": "integration_errors"},
+                    "http_server_requests_seconds",
+                    "jvm_memory_used_bytes",
+                    "jvm_threads_live_threads",
+                    "process_cpu_usage",
+                    "process_uptime_seconds"
+                  ],
+                  "max_returned_metrics": 2000,
+                  "histogram_buckets_as_distributions": true
+                }
+              ]
+            }
+          }
     spec:
       serviceAccountName: garage-flow
       securityContext:
-        fsGroup: 999
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
         fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: backend
-          image: garage-flow:local
+          image: placeholder.invalid/garage-flow:replace-me
           imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
           ports:
             - name: http
               containerPort: 8080
+            - name: management
+              containerPort: 8081
+          env:
+            - name: APP_ENV
+              value: "homologacao"
+            - name: APP_VERSION
+              value: "replace-with-image-tag"
+            - name: DD_LOGS_INJECTION
+              value: "true"
+            - name: DD_TRACE_REQUEST_HEADER_TAGS
+              value: "x-correlation-id:correlation_id"
+            - name: DD_TRACE_RESPONSE_HEADER_TAGS
+              value: "x-correlation-id:correlation_id"
           envFrom:
             - configMapRef:
                 name: garage-flow-config
@@ -32,6 +97,8 @@ spec:
             - name: application-secrets
               mountPath: /mnt/secrets-store
               readOnly: true
+            - name: tmp
+              mountPath: /tmp
           resources:
             requests:
               cpu: 250m
@@ -42,17 +109,17 @@ spec:
           startupProbe:
             httpGet:
               path: /actuator/health/liveness
-              port: http
+              port: management
             failureThreshold: 30
             periodSeconds: 10
           livenessProbe:
             httpGet:
               path: /actuator/health/liveness
-              port: http
+              port: management
           readinessProbe:
             httpGet:
               path: /actuator/health/readiness
-              port: http
+              port: management
       volumes:
         - name: application-secrets
           csi:
@@ -60,3 +127,5 @@ spec:
             readOnly: true
             volumeAttributes:
               secretProviderClass: garage-flow
+        - name: tmp
+          emptyDir: {}
