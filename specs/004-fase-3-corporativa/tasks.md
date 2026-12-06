@@ -42,33 +42,33 @@
 - [x] T018 CONCLUÍDO 2026-12-04: acesso mínimo implementado com consulta parametrizada read-only de id/status e wiring lazy de Secrets Manager/PostgreSQL em `runtime.py`, sem logar CPF/segredos; validação de rede/IAM/deploy permanece em T021/T045.
 - [x] T019 CONCLUÍDO 2026-12-04: testes de emissão/validação JWT criados e passando em `test_jwt_issue.py`, cobrindo assinatura, expiração, issuer, audience, role, subject UUID e ausência de CPF.
 - [x] T020 CONCLUÍDO 2026-12-04: emissão JWT CUSTOMER implementada em `jwt_tokens.py` com subject UUID técnico, issuer/audience próprios, expiração curta e sem CPF completo nas claims.
-- [ ] T021 [US1] Criar empacotamento, configuração e Terraform da Lambda em `garage-flow-auth-lambda:infra/`, incluindo timeout, memória, VPC/rede quando necessário, secrets e logs com retenção controlada.
-- [ ] T022 [US1] Integrar endpoint público de autenticação CPF no API Gateway em `garage-flow-infra-kubernetes:terraform/gateway*` com rota explícita e sem exigir JWT prévio.
+- [x] T021 CONCLUÍDO 2026-12-06: empacotamento, Terraform, roles/logs/SGs, function e authorizer foram provisionados em homologação; driver usa CA RDS verificado e a conexão TLS real foi comprovada no bootstrap/homologação.
+- [x] T022 CONCLUÍDO 2026-12-06: API/stage/NLB, rota pública de login, rotas ADMIN/CUSTOMER protegidas por authorizer, permissões de invoke e access log sanitizado foram provisionados e exercidos em homologação. Rate limit por IP/WAF segue como risco/decisão posterior, fora do escopo original desta integração.
 - [x] T023 CONCLUÍDO 2026-12-04 na camada da aplicação: decoder valida segregadamente issuer/audience/role/subject CUSTOMER e rotas `/api/v1/customer/service-orders` exigem role CUSTOMER; integração do authorizer/API Gateway em homologação permanece em T022/T027.
 - [x] T024 CONCLUÍDO 2026-12-04: autorização por dono implementada na aplicação real (`com.example.techchallenge`, caminho legado da task estava divergente); `sub` UUID do token CUSTOMER filtra consulta/detalhe das próprias OS e acesso cruzado retorna 404.
-- [ ] T025 [US1] Definir compatibilidade/migração dos tokens de tracking/aprovação atuais em `garage-flow:docs/security/customer-token-migration.md`, sem quebrar links já emitidos indevidamente.
+- [x] T025 CONCLUÍDO 2026-12-04: `docs/security/customer-token-migration.md` define matriz de rotas, convivência até expiração/revogação, limites e critério explícito de corte, sem alterar links já emitidos.
 - [x] T026 CONCLUÍDO 2026-12-04: `CustomerServiceOrderAuthorizationIntegrationTest` cobre acesso autenticado do próprio cliente, acesso cruzado negado, token ausente/malformado/expirado/secret/issuer/audience/subject inválidos e regressão ADMIN.
-- [ ] T027 [US1] Validar fluxo completo em homologação: autenticar por CPF, abrir OS, consultar acompanhamento protegido e confirmar logs sem CPF completo.
+- [x] T027 CONCLUÍDO 2026-12-06: fluxo validado em homologação AWS/EKS real com massa sintética: login CPF, JWT CUSTOMER sem CPF, abertura/consulta de OS, isolamento por dono, tracking/aprovação e logs recentes sem CPF completo/JWT/segredos.
 - [ ] T028 [US1] Atualizar threat model e documentação final de autenticação com decisões de claims, expiração, revogação/limitações e proteção contra enumeração.
 
 ## Fase 4 — História 2: quatro repositórios com CI/CD e deploy por ambiente (P1)
 
 **Teste independente**: PR não aplica mudanças destrutivas; merge em `develop` publica homologação; merge em `main` publica produção; branches protegidas bloqueiam push direto.
 
-- [x] T029 CONCLUÍDO 2026-12-04: inventário documental greenfield criado em `garage-flow-infra-database:docs/state-inventory.md` e `garage-flow-infra-kubernetes:docs/state-inventory.md`, registrando que não há state antigo aproveitável e que os endereços são planejados, não recursos ativos.
-- [ ] T030 [US2] Criar estrutura inicial de `garage-flow-infra-database` com backend/variables/providers, README temporário e pipeline `fmt/validate/plan` sem apply.
-- [ ] T031 [US2] Extrair configuração de RDS/secrets/guardrails do monorepo para `garage-flow-infra-database:terraform/`, mantendo valores equivalentes e documentando dependências de VPC.
-- [ ] T032 [US2] Provisionar endereços de banco em state novo/greenfield do repo de banco; validar que `terraform plan` subsequente não propõe destroy/recreate inesperado.
+- [x] T029 CONCLUÍDO 2026-12-04: inventário documental greenfield criado em `garage-flow-infra-database:docs/state-inventory.md` e `garage-flow-infra-kubernetes:docs/state-inventory.md`, registrando a ausência de state antigo aproveitável; ambos foram posteriormente reconciliados com o provisionamento de homologação.
+- [x] T030 CONCLUÍDO 2026-12-06: estrutura, provider, CI offline, backend remoto e key shared de `garage-flow-infra-database` foram criados/validados; pipeline de plan real/CD permanece em T033.
+- [x] T031 CONCLUÍDO 2026-12-06: RDS/SG/subnet/TLS/backup/secrets foram extraídos e provisionados; bancos lógicos, roles/grants mínimos e valores secretos foram inicializados fora do state e comprovados com TLS/negação de escrita.
+- [x] T032 CONCLUÍDO 2026-12-06: banco provisionado no state greenfield `garage-flow-infra-database/shared/terraform.tfstate`; plano de conferência posterior ficou em 0 add/0 change/0 destroy.
 - [ ] T033 [US2] Configurar pipeline CI/CD de banco com plan em PR, apply automático em homologação na `develop` e produção na `main`, usando environments/approvals adequados.
-- [ ] T034 [US2] Criar estrutura inicial de `garage-flow-infra-kubernetes` com backend/variables/providers, README temporário e pipeline `fmt/validate/plan` sem apply.
-- [ ] T035 [US2] Extrair VPC/EKS/ECR/API Gateway/NLB/Karpenter/runners relevantes do monorepo para `garage-flow-infra-kubernetes:terraform/`, preservando outputs exigidos pelos outros repos.
-- [ ] T036 [US2] Provisionar endereços de plataforma em state novo/greenfield do repo Kubernetes; validar que `terraform plan` subsequente não propõe destroy/recreate inesperado.
+- [x] T034 CONCLUÍDO 2026-12-06: estrutura da plataforma, bootstrap de backend, roles iniciais, bucket/state remotos e CI offline foram criados/validados; pipeline de plan real/CD permanece em T037.
+- [ ] T035 PARCIAL 2026-12-06: VPC/EKS/ECR, endpoint privado Secrets Manager, API/stage/NLB/VPC Link, rotas, Pod Identity e CSI foram extraídos/provisionados. Karpenter/cluster autoscaler, decisão final de capacidade e hardening de runners continuam pendentes.
+- [x] T036 CONCLUÍDO 2026-12-06: plataforma provisionada no state greenfield `garage-flow-infra-kubernetes/shared/terraform.tfstate`; reconciliação posterior após W2 terminou em `No changes`.
 - [ ] T037 [US2] Configurar pipeline CI/CD da infraestrutura Kubernetes com plan em PR, deploy automático de homologação na `develop` e produção na `main`.
 - [ ] T038 [US2] Reorganizar `garage-flow` removendo configuração Terraform extraída somente após validação dos states novos, mantendo notas de transição/reprovisionamento e links para os repos de infraestrutura.
 - [ ] T039 [US2] Ajustar pipeline da aplicação em `garage-flow:.github/workflows/ci.yml` para build/test/scan em PR e deploy automático de homologação na `develop` e produção na `main`.
 - [x] T040 CONCLUÍDO 2026-12-04: workflow `branch-policy` presente no repo principal e adicionado/integrado nos três novos repositórios pelas PRs #1, reforçando origem/destino de PRs e convenção GitFlow.
-- [ ] T041 [US2] Configurar variáveis/secrets/environments GitHub dos quatro repositórios sem gravar valores sensíveis no código, documentando somente nomes e responsáveis.
-- [ ] T042 [US2] Documentar rollback e recuperação de desastre por repositório em `docs/operations/rollback.md` ou equivalente local.
+- [ ] T041 PARCIAL 2026-12-04: nomes e responsaveis propostos em `docs/operations/phase-3-environment-contract.md`; environments/secrets/variaveis GitHub nao criados, dependem de checkpoint.
+- [ ] T042 PARCIAL 2026-12-04: `docs/operations/phase-3-rollback.md` e `garage-flow-infra-database:docs/database-bootstrap.md` definem ordem/restore localmente; faltam snapshot/state e ensaio real.
 - [ ] T043 PARCIAL 2026-12-04: PRs dos três novos repositórios acionaram `build` e `branch-policy` antes do merge, e a proteção efetiva foi verificada pela API nos quatro repos; falta somente validação end-to-end controlada/autorizada de bloqueio de push direto.
 - [ ] T044 [US2] Validar deploy automático de homologação e produção com mudança pequena e reversível em cada repositório.
 
@@ -76,8 +76,8 @@
 
 **Teste independente**: Terraform separado provisiona/controla API Gateway, function, RDS e Kubernetes sem recriação indevida e com evidência de escalabilidade.
 
-- [ ] T045 [US3] Validar desenho de rede da Lambda de autenticação com RDS privado, security groups mínimos, secrets e ausência de exposição pública do banco.
-- [ ] T046 [US3] Fechar rotas do API Gateway por ambiente em `garage-flow-infra-kubernetes`, documentando quais endpoints são públicos, protegidos ou internos.
+- [x] T045 CONCLUÍDO 2026-12-06: desenho e conectividade Lambda→endpoint Secrets Manager/RDS privado foram comprovados; RDS exige TLS, aplicação/auth usam CA verificado e credencial readonly teve escrita negada em banco real.
+- [ ] T046 PARCIAL 2026-12-04: ADMIN/CUSTOMER explicitamente protegidos e login publico limitado no stage; tracking/aprovacao seguem token opaco na aplicacao, `$default` so e ativado na segunda passagem. Falta validacao de rate limit por IP/risco, CORS, gateway real e ambientes.
 - [ ] T047 [US3] Validar escalabilidade da aplicação com HPA e, se autorizado/necessário, Karpenter, atualizando evidências em `garage-flow:docs/architecture/hpa-load-validation.md`.
 - [ ] T048 [US3] Decidir e implementar isolamento homolog/prod compartilhado ou separado, registrando custo, riscos e justificativa em RFC/ADR.
 - [ ] T049 [US3] Revisar backup/retenção/restauração do RDS e registrar procedimento de restore testado ou justificativa acadêmica em `garage-flow-infra-database:docs/backup-restore.md`.

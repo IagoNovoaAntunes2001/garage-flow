@@ -1,7 +1,7 @@
 # Contratos-alvo entre os quatro repositórios — fase 3
 
 **Data**: 2026-12-03
-**Status**: contrato-alvo reconciliado em 2026-12-04; repositórios criados, ainda sem implementação de infraestrutura/functions
+**Status**: contrato implementado e parcialmente validado na homologação temporária de 2026-12-06. Plataforma, banco, function, authorizer, rotas e workload foram provisionados; notificações serverless, CD automático, produção e hardening final de CI/IAM continuam pendentes.
 **Fontes**: `specs/004-fase-3-corporativa/repo-inventory.md`, `plan.md` (D1–D7 confirmadas), decisões do responsável em 2026-12-03
 **Regra fundamental**: cada recurso/conteúdo existe em **exatamente um** repositório e em **exatamente um** Terraform state. É proibida duplicação de código, infraestrutura ou recursos entre repositórios/states.
 
@@ -9,12 +9,12 @@
 
 | Repositório | Dono de | Não é dono de |
 | --- | --- | --- |
-| `garage-flow-infra-kubernetes` | VPC, EKS, nodes/Karpenter, ECR, API Gateway, NLB/VPC Link, authorizer do gateway (deployment), runners/plataforma, outputs de plataforma | RDS e secrets de banco; código das functions; imagem da aplicação |
+| `garage-flow-infra-kubernetes` | VPC, EKS, nodes/Karpenter, ECR, API Gateway, NLB/VPC Link, recurso authorizer/rotas no gateway, runners/plataforma, outputs de plataforma | RDS e secrets de banco; deploy/codigo das functions; imagem da aplicação |
 | `garage-flow-infra-database` | RDS PostgreSQL, subnet/security groups de banco, secrets/backup de banco, credenciais de aplicação/leitura, guardrails de plano de banco | VPC/EKS (consome via remote state/outputs); migrations (ficam na aplicação) |
 | `garage-flow-auth-lambda` | function de autenticação CPF/emissão JWT, evolução do authorizer (código-fonte e testes), function de notificações serverless, empacotamento e Terraform das functions/fila/barramento/e-mail | infra de rede/cluster/banco compartilhada |
 | `garage-flow` | aplicação Kotlin, Dockerfile, migrations Flyway, manifests de workload Kubernetes (Deployment/Service/HPA), OpenAPI, instrumentação/observabilidade, documentação central | VPC/EKS/RDS/gateway Terraform |
 
-**Nota de fronteira authorizer**: o código-fonte do Lambda authorizer migra para `garage-flow-auth-lambda`; o *deployment* do authorizer permanece no Terraform de plataforma (gateway) consumindo o artefato publicado, ou migra integralmente para o repo de functions com o gateway apenas referenciando o ARN — decisão de implementação a registrar no RFC-003, respeitando a regra de não-duplicação.
+**Fronteira implementada em homologação:** código, zip, role e Lambda do authorizer ficam no repo de functions; o state de plataforma cria somente `aws_apigatewayv2_authorizer`, rotas e permissão de invoke referenciando o ARN da function. O authorizer ADMIN legado do monorepo permanece como referência de fase 2 até T038, mas não é controlado pelo novo state.
 
 ## 2. Contratos de outputs Terraform
 
@@ -24,29 +24,29 @@
 | --- | --- | --- |
 | `vpc_id` | string | infra-database, auth-lambda |
 | `private_subnet_ids` | list(string) | infra-database, auth-lambda |
-| `cluster_name` / `cluster_endpoint` | string | garage-flow (deploy), auth-lambda (se aplicável) |
+| `cluster_name` | string | garage-flow (deploy); `cluster_endpoint` ainda nao exportado |
 | `node_security_group_id` | string | infra-database (regras de acesso ao RDS a partir dos nodes) |
 | `ecr_repository_url` | string | garage-flow (CI de imagem) |
-| `api_gateway_id` / `api_gateway_endpoint` | string | auth-lambda (integração da rota de login), garage-flow (docs/testes) |
-| `vpc_link_security_group_id` | string | interno da plataforma |
-| `deploy_role_arn` (namespace admin) | string | garage-flow CI |
+| `secrets_manager_endpoint_security_group_id` / `secrets_manager_endpoint_id` | string | auth-lambda (ingress 443 neste SG pertence ao state da function) |
+| `api_gateway_id` / `api_gateway_execution_arn` / `api_gateway_url` | string | gateway no proprio state, garage-flow (docs/testes) |
+| `homologacao_application_role_arn` / `homologacao_pod_identity_association_id` | string | garage-flow (workload/Pod Identity de homologação); roles automáticas de deploy para CI/CD ainda pendentes em T037/T041 |
 
 ### 2.2 `garage-flow-infra-database` exporta
 
 | Output | Tipo | Consumidores |
 | --- | --- | --- |
-| `database_endpoint` / `database_port` / `database_name` | string | garage-flow, auth-lambda |
-| `database_security_group_id` | string | infra-kubernetes (regra de egress nodes→RDS), auth-lambda (regra Lambda→RDS) |
+| `database_endpoint` / `database_port` / `logical_database_names` | string, number, map | garage-flow, auth-lambda; bancos/roles de homologação já inicializados fora do state |
+| `database_security_group_id` | string | auth-lambda (regra Lambda→RDS); banco permite nodes EKS |
 | `database_master_secret_arn` | string (ARN) | operações/administração controlada |
-| `app_credentials_secret_arn` | string (ARN) | garage-flow (via Secrets Manager/CSI), auth-lambda |
-| `readonly_credentials_secret_arn` | string (ARN) | auth-lambda (consulta de cliente read-only) |
+| `application_secret_arns` | map(env → ARN) | garage-flow (via Secrets Manager/CSI), nao auth-lambda |
+| `customer_readonly_secret_arns` | map(env → ARN) | auth-lambda (consulta de cliente read-only) |
 
 ### 2.3 `garage-flow-auth-lambda` exporta
 
 | Output | Tipo | Consumidores |
 | --- | --- | --- |
-| `auth_function_arn` / `auth_function_name` | string | infra-kubernetes (rota do gateway) |
-| `authorizer_function_arn` | string | infra-kubernetes (authorizer do gateway) |
+| `auth_lambda_arn` / `auth_lambda_invoke_arn` | string | infra-kubernetes (rota do gateway, outputs locais condicionais) |
+| `authorizer_lambda_arn` / `authorizer_lambda_invoke_arn` | string | infra-kubernetes (authorizer do gateway) |
 | `notification_function_arn` | string | plataforma/observabilidade |
 | `jwt_issuer` / `jwt_audience` | string | garage-flow (validação defesa em profundidade), authorizer |
 | `notification_queue_url` / `event_bus_name` | string | garage-flow (publicação de eventos de status) |
@@ -54,21 +54,27 @@
 ### 2.4 Mecanismo de consumo entre states
 
 - Preferência: **`terraform_remote_state` read-only** no backend S3, com chaves distintas por repositório e, quando houver recursos específicos de ambiente, por ambiente/partição lógica. Recursos físicos compartilhados entre homologação/produção precisam ter **um único state dono** e ser consumidos pelos demais como referência read-only; a convenção final de chaves será fechada antes do primeiro apply, conforme RFC-003. Também é admitido `data` source por nome/tag quando o recurso for estável.
-- Acoplamento por outputs é obrigatoriamente **unidirecional**: plataforma → banco/functions → aplicação. Dependência circular é critério de falha de revisão.
+- Bootstrap em duas passagens: plataforma (`enable_platform`) cria rede/EKS/API/NLB/endpoint privado sem rota publica; banco (`enable_database`) cria RDS e containers vazios; operador realiza bootstrap SQL/segredos, depois function (`enable_customer_auth`) cria login e authorizer com IDs/ARNs fornecidos. **Somente entao** plataforma ativa `enable_gateway_routes` e `enable_customer_login_route`, lendo os ARNs do state da function. A function e o banco recebem inputs verificados e nao leem state da plataforma na configuracao atual. Nenhum state depende do outro em ambas as direcoes.
+- Leitura de `terraform_remote_state` exige acesso ao objeto inteiro do state; `read-only` significa permissoes de leitura sem escrita, nao filtragem por output. Revisar permissoes, isolamento de ambientes e ausencia de valores sensiveis no state antes de habilitar T022.
 
 ## 3. Contrato de segredos
 
 | Segredo (nome lógico) | Dono/criação | Consumo | Observações |
 | --- | --- | --- | --- |
-| `garage-flow/database-app` | infra-database | aplicação via CSI/Pod Identity | credencial de aplicação com escopo de negócio |
-| `garage-flow/database-readonly` | infra-database | function de autenticação CPF | **credencial read-only**, somente SELECT em tabelas necessárias à consulta de cliente |
-| `garage-flow/jwt` | bootstrap manual (fora de Terraform), documentado | aplicação (emissão/validação ADMIN), authorizer | rotação coordenada; valor nunca em Terraform state/repositório |
-| `garage-flow/jwt-customer` | a definir no RFC-002 — recomendado segredo **separado** do ADMIN | function de autenticação (emissão), authorizer e aplicação (validação) | segregar issuer/keys de CUSTOMER e ADMIN reduz blast radius |
-| `garage-flow/integration` | infra-database (atual) | aplicação | token HMAC das decisões externas |
-| `garage-flow/bootstrap-admin` | infra-database (atual) | aplicação | bootstrap administrativo desativado após uso |
+| `garage-flow/{env}/database-app` | infra-database (container), bootstrap externo (valor e role) | aplicação via CSI/Pod Identity | credencial de aplicação por banco logico |
+| `garage-flow/{env}/database-readonly` | infra-database (container), bootstrap externo (valor e grants) | function de autenticação CPF | **SELECT** apenas `customers.id`, `document_type`, `document_value`, `active`, provado em banco real |
+| `garage-flow/{env}/jwt` | bootstrap manual fora de Terraform | aplicação ADMIN, authorizer | rotação coordenada; valor nunca em Terraform state/repositório |
+| `garage-flow/{env}/jwt-customer` | bootstrap manual fora de Terraform | function de autenticação, authorizer e aplicação | segredo separado de ADMIN; valor nao entra no state |
+| `garage-flow/{env}/integration` / `bootstrap-admin` | bootstrap manual fora de Terraform | aplicação | valores/roles por ambiente; bootstrap administrativo desligado apos uso |
 | chaves Datadog | fora de versionamento (Secrets Manager/segredo K8s manual) | Datadog Agent | nunca commitar; ver `docs/operations/datadog-account.md` |
 
 Regras: nenhum segredo em plaintext em variáveis Terraform, tfvars, workflows ou código; ARNs podem ser referenciados; toda credencial nova precisa de registro nesta tabela antes da implementação.
+
+**Rede implementada em homologação:** o endpoint privado com DNS e SG é da plataforma;
+o state de functions cria egress 443→endpoint, ingress 443 no SG do endpoint,
+egress 5432→RDS e ingress 5432 no SG do banco. O state do banco só permite
+ingress 5432 dos nodes. Essa conectividade foi exercida em AWS real e o CA
+bundle oficial verificado foi empacotado/usado para TLS; T021/T045 estão concluídas.
 
 ## 4. Contrato de autenticação e claims JWT
 
@@ -93,7 +99,7 @@ Regras: nenhum segredo em plaintext em variáveis Terraform, tfvars, workflows o
 
 ### 4.3 Validação em camadas
 
-1. **API Gateway + Lambda authorizer**: valida assinatura, issuer, audience, expiração e papel exigido pela rota (`CUSTOMER` em rotas de cliente, `ADMIN` em rotas administrativas). Evolução do authorizer atual — hoje só aceita ADMIN.
+1. **API Gateway + Lambda authorizer**: valida assinatura, issuer, audience, expiração e papel exigido pela rota (`CUSTOMER` em rotas de cliente, `ADMIN` em rotas administrativas). O authorizer route-scoped ADMIN/CUSTOMER foi implementado no repositório de functions e exercido em homologação.
 2. **Aplicação (defesa em profundidade)**: autorização por dono — o `sub` do token CUSTOMER só acessa recursos do próprio cliente; rotas administrativas continuam exigindo ADMIN. Compatibilidade dos tokens de tracking/aprovação existentes é tratada em `customer-token-migration.md` (T025).
 
 ## 5. Contrato de eventos de notificação (T075–T081)
@@ -112,8 +118,9 @@ Regras: nenhum segredo em plaintext em variáveis Terraform, tfvars, workflows o
 ```text
 1. garage-flow-infra-kubernetes   (VPC/EKS/ECR/gateway — fundação de rede e plataforma)
 2. garage-flow-infra-database     (RDS/secrets — depende de VPC/subnets/SGs de 1)
-3. garage-flow-auth-lambda        (functions — depende de 1 para gateway e de 2 para banco/segredos)
-4. garage-flow                    (aplicação — depende de 1, 2 e 3 para deploy completo)
+3. garage-flow-auth-lambda        (functions — depende de 1 para rede/endpoint e de 2 para banco/segredos)
+4. garage-flow-infra-kubernetes   (ativar rota após output da function, sem recriar fundação)
+5. garage-flow                    (aplicação — depende de 1–4 para deploy completo)
 ```
 
 Regras:

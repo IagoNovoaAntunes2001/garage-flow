@@ -2,11 +2,12 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: garage-flow
+  namespace: homologacao
   labels:
     app: garage-flow
     tags.datadoghq.com/env: "homologacao"
     tags.datadoghq.com/service: "garage-flow"
-    tags.datadoghq.com/version: "dev"
+    tags.datadoghq.com/version: "replace-with-image-tag"
 spec:
   replicas: 2
   selector:
@@ -19,7 +20,7 @@ spec:
         admission.datadoghq.com/enabled: "true"
         tags.datadoghq.com/env: "homologacao"
         tags.datadoghq.com/service: "garage-flow"
-        tags.datadoghq.com/version: "dev"
+        tags.datadoghq.com/version: "replace-with-image-tag"
       annotations:
         admission.datadoghq.com/java-lib.version: "v1.69.1"
         ad.datadoghq.com/backend.logs: '[{"source":"java","service":"garage-flow","tags":["project:garage-flow"]}]'
@@ -54,12 +55,23 @@ spec:
     spec:
       serviceAccountName: garage-flow
       securityContext:
-        fsGroup: 999
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
         fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: backend
-          image: garage-flow:local
+          image: placeholder.invalid/garage-flow:replace-me
           imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
           ports:
             - name: http
               containerPort: 8080
@@ -69,7 +81,7 @@ spec:
             - name: APP_ENV
               value: "homologacao"
             - name: APP_VERSION
-              value: "dev"
+              value: "replace-with-image-tag"
             - name: DD_LOGS_INJECTION
               value: "true"
             - name: DD_TRACE_REQUEST_HEADER_TAGS
@@ -85,6 +97,8 @@ spec:
             - name: application-secrets
               mountPath: /mnt/secrets-store
               readOnly: true
+            - name: tmp
+              mountPath: /tmp
           resources:
             requests:
               cpu: 250m
@@ -113,3 +127,5 @@ spec:
             readOnly: true
             volumeAttributes:
               secretProviderClass: garage-flow
+        - name: tmp
+          emptyDir: {}
