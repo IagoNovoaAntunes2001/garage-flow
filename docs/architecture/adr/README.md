@@ -10,7 +10,7 @@ reescrevido: se a decisão mudar, um novo ADR o substitui e o antigo é marcado 
 | --- | --- | --- |
 | 001 | Monólito modular como arquitetura da aplicação | constituição v3 + fase 2 |
 | 002 | Comunicação síncrona REST interna e eventos assíncronos para notificações | fases 2/3 |
-| 003 | Escalabilidade por HPA com Karpenter opcional | fase 2, `phase-2-karpenter.md` |
+| 003 | Escalabilidade por HPA com envelope de capacidade controlado na homologação e Karpenter opcional futuro | [aceito](003-hpa-capacidade-controlada-homologacao.md), fase 3, T035/T047 |
 | 004 | Autenticação administrativa por JWT HS256 e autenticação de cliente por CPF via function serverless | fase 3, RFC-002 |
 | 005 | Separação de monorepo para quatro repositórios com reprovisionamento greenfield, sem duplicação de conteúdo nem de recursos entre states | [aceito](005-separacao-multirepo-greenfield.md), fase 3, RFC-003 |
 | 006 | Datadog como plataforma de observabilidade com guardrails de custo | fase 3, RFC-005 |

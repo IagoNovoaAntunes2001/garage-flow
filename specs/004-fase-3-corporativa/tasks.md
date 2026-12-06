@@ -61,7 +61,7 @@
 - [x] T032 CONCLUÍDO 2026-12-06: banco provisionado no state greenfield `garage-flow-infra-database/shared/terraform.tfstate`; plano de conferência posterior ficou em 0 add/0 change/0 destroy.
 - [ ] T033 [US2] Configurar pipeline CI/CD de banco com plan em PR, apply automático em homologação na `develop` e produção na `main`, usando environments/approvals adequados.
 - [x] T034 CONCLUÍDO 2026-12-06: estrutura da plataforma, bootstrap de backend, roles iniciais, bucket/state remotos e CI offline foram criados/validados; pipeline de plan real/CD permanece em T037.
-- [ ] T035 PARCIAL 2026-12-06: VPC/EKS/ECR, endpoint privado Secrets Manager, API/stage/NLB/VPC Link, rotas, Pod Identity e CSI foram extraídos/provisionados. Karpenter/cluster autoscaler, decisão final de capacidade e hardening de runners continuam pendentes.
+- [ ] T035 PARCIAL 2026-12-06: VPC/EKS/ECR, endpoint privado Secrets Manager, API/stage/NLB/VPC Link, rotas, Pod Identity e CSI foram extraídos/provisionados. A decisão de capacidade de homologação foi registrada no ADR-003 como HPA 2–3 sem autoscaler de nodes; Karpenter/cluster autoscaler para elasticidade real e hardening de runners continuam pendentes.
 - [x] T036 CONCLUÍDO 2026-12-06: plataforma provisionada no state greenfield `garage-flow-infra-kubernetes/shared/terraform.tfstate`; reconciliação posterior após W2 terminou em `No changes`.
 - [ ] T037 [US2] Configurar pipeline CI/CD da infraestrutura Kubernetes com plan em PR, deploy automático de homologação na `develop` e produção na `main`.
 - [ ] T038 [US2] Reorganizar `garage-flow` removendo configuração Terraform extraída somente após validação dos states novos, mantendo notas de transição/reprovisionamento e links para os repos de infraestrutura.
@@ -78,7 +78,7 @@
 
 - [x] T045 CONCLUÍDO 2026-12-06: desenho e conectividade Lambda→endpoint Secrets Manager/RDS privado foram comprovados; RDS exige TLS, aplicação/auth usam CA verificado e credencial readonly teve escrita negada em banco real.
 - [ ] T046 PARCIAL 2026-12-04: ADMIN/CUSTOMER explicitamente protegidos e login publico limitado no stage; tracking/aprovacao seguem token opaco na aplicacao, `$default` so e ativado na segunda passagem. Falta validacao de rate limit por IP/risco, CORS, gateway real e ambientes.
-- [ ] T047 [US3] Validar escalabilidade da aplicação com HPA e, se autorizado/necessário, Karpenter, atualizando evidências em `garage-flow:docs/architecture/hpa-load-validation.md`.
+- [ ] T047 PARCIAL 2026-12-06: envelope 2–3, rollout sem surge e plano/critérios de validação foram registrados em `garage-flow:docs/architecture/hpa-load-validation.md` e ADR-003; falta aplicar a configuração no EKS real e executar a validação controlada de carga, além de decidir separadamente se Karpenter será implementado.
 - [ ] T048 [US3] Decidir e implementar isolamento homolog/prod compartilhado ou separado, registrando custo, riscos e justificativa em RFC/ADR.
 - [ ] T049 [US3] Revisar backup/retenção/restauração do RDS e registrar procedimento de restore testado ou justificativa acadêmica em `garage-flow-infra-database:docs/backup-restore.md`.
 - [ ] T050 [US3] Revisar single points of failure conhecidos — NAT único, RDS Single-AZ e nós mínimos — e documentar aceite ou melhoria com custo.
