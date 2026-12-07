@@ -51,22 +51,24 @@ Documentos de evidência: `docs/architecture/hpa-load-validation.md`, ADR-007 e 
 
 ## Prioridade 2 — Datadog/observabilidade real no EKS
 
-Objetivo: transformar artefatos locais em evidência operacional real.
+Status 2026-12-07: **etapa principal concluída em homologação**. O agente foi instalado no EKS real, o admission controller instrumentou o workload e logs, métricas Kubernetes/HTTP e traces foram confirmados na organização Datadog autorizada.
 
-Lacuna: FR-015/FR-016 ainda estão parciais; não há prova de coleta Datadog no EKS real.
+Evidência resumida:
 
-Passos propostos:
+- chart `datadog` `3.279.0`, Agent/Cluster Agent `7.84.6`, `clusterName=garage-flow-shared`;
+- correção Terraform aplicada no repositório de infraestrutura: ingress TCP `8000` do security group do cluster/control plane para o security group dos nodes, permitindo o webhook;
+- `configMode=service` escolhido porque `socket` injeta `hostPath`, proibido pelo PodSecurity `restricted`;
+- NetworkPolicy `allow-datadog-apm-egress` liberando somente TCP `8126` para o agente/CIDR de Services;
+- rollout final `2/2`, pods com init containers Datadog e unified tags `env=homologacao service=garage-flow version=homologacao-1e2c72f`;
+- 38 logs correlacionados e spans indexados para os IDs `dd-eks-validation*`; dashboards `4i5-cy6-etf`/`ixm-ed8-7th` intactos; 9 monitores presentes; monitor p95 disparou por cold start e recuperou para `OK` às 21:55:05Z.
 
-1. Revisar a spec 003 e os artefatos em `observability/datadog/` antes de instalar qualquer agente.
-2. Confirmar se haverá conta/chave Datadog e como o secret será armazenado; nunca commitar nem imprimir a chave.
-3. Planejar instalação mínima do Datadog Agent/admission controller em namespace separado.
-4. Validar NetworkPolicy/egresso necessário antes da instalação; não abrir egresso amplo sem justificativa.
-5. Instalar em homologação somente após checkpoint explícito de custo/dados.
-6. Validar logs, métricas Kubernetes, métricas da aplicação e traces.
-7. Conferir dashboards/monitores codificados e corrigir divergências de nomes/tags.
-8. Registrar evidências sanitizadas e atualizar FR-015/FR-016.
+Documento de evidência: `docs/operations/observability-validation.md`.
 
-Checkpoint obrigatório: credenciais Datadog, custo e escopo de coleta.
+Pendências desta frente:
+
+1. tratar o alerta real de memória/capacidade introduzido ou exposto pela instrumentação antes de produção;
+2. consolidar custo/cardinalidade recorrente no billing/console Datadog;
+3. validar dashboards de negócio com fluxo de OS autorizado, porque a validação Datadog foi deliberadamente somente leitura.
 
 ## Prioridade 3 — CI/CD automatizado por repositório
 
@@ -112,17 +114,16 @@ Antes de produção:
 ## Decisões pendentes para o usuário
 
 1. Manter ou fechar/substituir PR #44.
-2. Informar se Datadog será usado de fato e fornecer/meios de secret sem expor valor.
-3. Definir prioridade entre CI/CD e Datadog caso o prazo esteja curto.
-4. Definir domínio/remetente de produção e estratégia SES.
-5. Decidir se as 5 mensagens inválidas da DLQ serão preservadas até expiração ou removidas posteriormente.
+2. Definir se a próxima frente será CI/CD ou tratamento da memória/capacidade observada com Datadog.
+3. Definir domínio/remetente de produção e estratégia SES.
+4. Decidir se as 5 mensagens inválidas da DLQ serão preservadas até expiração ou removidas posteriormente.
 
 ## Critério de conclusão da fase
 
 A fase só deve ser declarada completa quando cada item estiver comprovado em homologação ou formalmente aceito como exceção:
 
 - HPA/Cluster Autoscaler/capacidade validados ou exceção formalmente aceita;
-- observabilidade real validada ou alternativa equivalente decidida;
+- observabilidade real validada no EKS e ressalvas de memória/capacidade/custo tratadas ou formalmente aceitas;
 - CI/CD de homologação reproduzível;
 - documentação final e evidências consistentes;
 - caminho de produção/SES/custos decidido;

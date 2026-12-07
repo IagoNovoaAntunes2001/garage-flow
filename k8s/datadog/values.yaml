@@ -1,6 +1,6 @@
 datadog:
   site: datadoghq.com
-  clusterName: garage-flow
+  clusterName: garage-flow-shared
   apiKeyExistingSecret: datadog-credentials
   tags:
     - "project:garage-flow"
@@ -70,16 +70,48 @@ datadog:
 clusterAgent:
   enabled: true
   replicas: 1
+  resources:
+    requests:
+      cpu: 50m
+      memory: 96Mi
+    limits:
+      cpu: 100m
+      memory: 192Mi
   metricsProvider:
     enabled: false
   admissionController:
     enabled: true
     mutateUnlabelled: false
-    configMode: socket
+    configMode: service
     failurePolicy: Ignore
 
 agents:
   enabled: true
+  containers:
+    agent:
+      resources:
+        requests:
+          cpu: 100m
+          memory: 192Mi
+        limits:
+          cpu: 200m
+          memory: 300Mi
+    traceAgent:
+      resources:
+        requests:
+          cpu: 20m
+          memory: 48Mi
+        limits:
+          cpu: 100m
+          memory: 128Mi
+    systemProbe:
+      resources:
+        requests:
+          cpu: 10m
+          memory: 16Mi
+        limits:
+          cpu: 50m
+          memory: 64Mi
 
 remoteConfiguration:
   enabled: false

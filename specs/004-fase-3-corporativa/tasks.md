@@ -92,11 +92,11 @@
 **Reconciliação 2026-12-04**: a spec 003 está concluída no recorte local/kind e foi integrada pela PR #35. Por isso T053 permanece concluída, mas T054–T058 continuam abertas: dashboards, alertas, evidências, custos e validação cruzada precisam ser revalidados no EKS/AWS real. Nenhuma evidência kind deve ser apresentada como validação EKS.
 
 - [x] T053 [US4] Concluir a fundação local e US1 da spec 003 (`T003`–`T019` de `specs/003-observabilidade-datadog/tasks.md`) com testes locais e sem custo externo.
-- [ ] T054 [US4] Após autorização, concluir instalação/configuração Kubernetes/AWS da spec 003 (`T020`–`T029`) no ambiente correto.
-- [ ] T055 [US4] Concluir dashboards da spec 003 (`T030`–`T034`) e exportar/codificar artefatos em `garage-flow:observability/datadog/`.
-- [ ] T056 [US4] Concluir alertas/runbooks da spec 003 (`T035`–`T040`) e validar pelo menos um alerta controlado.
-- [ ] T057 [US4] Concluir evidências/reprodutibilidade da spec 003 (`T041`–`T047`), incluindo demonstração de logs, traces e dashboards.
-- [ ] T058 [US4] Executar validação cruzada da spec 003 (`T048`–`T051`) e registrar custos/cardinalidade/procedimento de desativação.
+- [x] T054 CONCLUÍDO 2026-12-07: instalação/configuração Kubernetes/AWS concluída no EKS real `garage-flow-shared` com chart `3.279.0`, Agent/Cluster Agent `7.84.6`, admission controller operante, correção Terraform de rede TCP 8000, `configMode=service` compatível com PodSecurity e rollout final `2/2` instrumentado. Evidência em `docs/operations/observability-validation.md`.
+- [x] T055 CONCLUÍDO 2026-12-07: dashboards permanecem codificados em `observability/datadog/` e foram revalidados remotamente no EKS real: `4i5-cy6-etf` com 21 widgets e `ixm-ed8-7th` com 11 widgets. O dashboard operacional já recebeu métricas/logs/traces; evidência de volume de OS depende de fluxo de negócio autorizado.
+- [x] T056 CONCLUÍDO 2026-12-07: os 9 monitores estão presentes; o monitor de p95 disparou durante a validação controlada por cold start pós-rollout e recuperou para `OK` às 21:55:05Z, evidenciando detecção e retorno. O alerta de memória permanece como achado operacional real e exige decisão de capacidade/JVM, não supressão.
+- [ ] T057 PARCIAL 2026-12-07: evidências sanitizadas de logs, traces, métricas e dashboards no EKS real foram registradas em `docs/operations/observability-validation.md`; a demonstração em vídeo continua pendente na fase de entrega.
+- [ ] T058 PARCIAL 2026-12-07: validação cruzada de logs/traces/métricas/tags foi registrada, e a configuração mantém coleta restrita/cardinalidade controlada. Falta consolidar custos recorrentes no billing/console Datadog e fechar a revisão final de desativação/capacidade.
 
 ## Fase 7 — História 5: documentação, evidências e entrega (P2)
 
