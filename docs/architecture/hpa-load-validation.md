@@ -1,6 +1,6 @@
 # Validação controlada de HPA e capacidade — homologação
 
-**Status**: planejado; ainda não executado no EKS real após o envelope 2–3.
+**Status**: executado em 2026-12-07; reprovado para o envelope 2–3 sobre a capacidade fixa atual de dois nodes `t3.small`.
 **Data da decisão**: 2026-12-06
 **Decisão relacionada**: [ADR-003](adr/003-hpa-capacidade-controlada-homologacao.md)
 
@@ -57,3 +57,36 @@ A validação só deve ser considerada aprovada se todos os itens forem verdadei
 ## Evidência histórica que motivou este plano
 
 Na homologação temporária de 2026-12-06, o HPA oscilou 2→4→2 durante o aquecimento por pico de CPU de startup. As réplicas extras ficaram pendentes por memória porque o cluster tinha dois nodes `t3.small` e nenhum autoscaler de nodes. O Deployment depois estabilizou em 2/2. Essa evidência comprova que o HPA reagiu, mas não comprova escalabilidade útil dentro da capacidade provisionada.
+
+## Evidência de validação em homologação — 2026-12-07
+
+**Resultado:** reprovado para o envelope 2–3 sobre a capacidade fixa atual de dois nodes `t3.small`. O HPA reagiu corretamente à carga e criou a terceira réplica desejada, mas ela ficou `Pending` por memória insuficiente nos dois nodes. A validação comprova o controle de HPA, mas não comprova escalabilidade útil dentro da capacidade provisionada.
+
+### Método executado
+
+- Baseline read-only por aproximadamente cinco minutos antes da carga: Deployment `2/2`, HPA em 2 réplicas, CPU em torno de `1%/70%`, memória em torno de `72%/125%`, sem restarts.
+- Carga HTTP sintética gerada dentro do cluster por pod temporário restrito, usando a mesma imagem imutável da aplicação, sem secrets da aplicação montados, com NetworkPolicy temporária de egresso limitada ao Service/Pod network interno na porta de management.
+- Endpoint usado: `GET /actuator/prometheus` na porta interna de management. O endpoint é operacional, não consulta dados de negócio e não aciona integrações externas.
+- Janela efetiva de carga: aproximadamente 14:58:31Z–15:06:31Z, com 16 workers HTTP. Houve um falso início de menos de um minuto contra `/v3/api-docs`, interrompido ao constatar que esse endpoint está desabilitado na configuração atual; a janela válida acima é a que sustentou a evidência.
+- Recursos temporários de carga foram removidos às 15:07:24Z. Nenhuma réplica foi escalada manualmente e nenhum node ou recurso AWS foi alterado.
+
+### Observações durante a carga
+
+- O HPA passou a reportar CPU acima do target: `304%/70%` na primeira leitura alta e depois aproximadamente `111%–120%/70%` durante a janela estabilizada; memória ficou em torno de `77%–78%/125%`.
+- Evento de scale-up por volta de 15:00:32Z: `New size: 3; reason: cpu resource utilization (percentage of request) above target`.
+- A terceira réplica foi criada, mas permaneceu `Pending`. Evento do scheduler: `0/2 nodes are available: 2 Insufficient memory ... No preemption victims found for incoming pod`.
+- Não houve OOMKill nem restarts nos pods da aplicação durante a validação.
+- A aritmética de scheduling já indicava a falha: cada node tinha aproximadamente `1433.6Mi` de memória alocável e cerca de `1022Mi` reservados antes do gerador, restando `411.6Mi`; a réplica adicional exige `512Mi` de request, portanto faltavam cerca de `100Mi` mesmo sem considerar o pequeno request do gerador temporário.
+- A memória real dos pods chegou a aproximadamente `396–406Mi` sob carga. Isso reforça que reduzir `memory.request` abaixo de `512Mi` não é uma decisão segura com as evidências atuais.
+
+### Retorno após remover a carga
+
+- Após o fim da carga, o uso de CPU caiu para a faixa de `1%–2%/70%` no HPA.
+- Por volta de 15:11:35Z, o HPA executou scale-down: `New size: 2; reason: All metrics below target`.
+- A réplica que estava `Pending` foi removida pelo controle normal do Deployment/ReplicaSet, sem intervenção manual.
+- Estado final conferido às 15:13:08Z: rollout completo, Deployment `2/2`, dois pods `Running`, `0` restarts, HPA em 2 réplicas, CPU `1%/70%` e memória `78%/125%`.
+- Pod e NetworkPolicy temporários não existiam mais ao final da verificação.
+
+### Conclusão operacional
+
+A validação reprova o desenho “HPA 2–3 sem elasticidade de nodes” na capacidade fixa atual. FR-012/T047 não devem ser marcados como atendidos. A decisão precisa ser reaberta entre capacidade fixa adicional, Cluster Autoscaler/Karpenter, nodes maiores ou outro envelope arquitetural. Não reduzir `memory.request` automaticamente.

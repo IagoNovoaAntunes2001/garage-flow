@@ -56,6 +56,13 @@ Karpenter permanece uma opção arquitetural futura quando elasticidade real de 
 - nenhuma alteração de cluster, IAM ou AWS é autorizada por este ADR; aplicação dos manifests depende de deploy/pipeline ou checkpoint operacional;
 - produção não foi deployada e não herda automaticamente esta decisão de capacidade.
 
+
+## Adendo de validação — 2026-12-07
+
+A validação controlada de carga foi executada em homologação conforme `docs/architecture/hpa-load-validation.md`. O HPA reagiu à CPU sustentada e alterou o desejado de 2 para 3 réplicas, mas a terceira réplica permaneceu `Pending` por memória insuficiente nos dois nodes fixos. Após a remoção da carga, o HPA retornou para 2 réplicas e o Deployment finalizou `2/2` sem OOMKill nem restarts.
+
+Portanto, a decisão de usar envelope 2–3 sem elasticidade de nodes **não comprova escalabilidade útil na capacidade atual** e não deve ser tratada como validada. A alternativa de reduzir `memory.request` continua insegura: os pods chegaram a aproximadamente 396–406 MiB de memória real sob carga, contra request atual de 512 MiB. A decisão de capacidade precisa ser reaberta antes de qualquer nova validação: capacidade fixa adicional, Cluster Autoscaler/Karpenter, nodes maiores ou outro envelope arquitetural.
+
 ## Notas de implementação
 
 - Manifests: `k8s/hpa.yaml` e `k8s/deployment.yaml`.
