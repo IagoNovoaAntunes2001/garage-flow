@@ -128,7 +128,7 @@
 - [x] T077 [P] [US1] Criar testes da function de notificações em `garage-flow-auth-lambda:tests/` cobrindo payload válido, payload malformado, template de email, idempotência e falha com reprocessamento.
 - [x] T078 [US1] Implementar function de notificações em `garage-flow-auth-lambda:src/` até os testes passarem, sem dados pessoais desnecessários em logs.
 - [x] T079 [US1] Adaptar a aplicação em `garage-flow:src/main/kotlin/` para publicar eventos de mudança de status na fila/barramento, mantendo o outbox como fonte de confiabilidade durante a transição; remover/aposentar envio SMTP direto somente após validação.
-- [ ] T080 [US1] Validar end-to-end em homologação: mudança de status → evento → function → email recebido em caixa de teste, incluindo cenário de falha/DLQ.
+- [x] T080 [US1] Validar end-to-end em homologação: mudança de status → evento → function → email recebido em caixa de teste, incluindo cenário de falha/DLQ. Evidência sanitizada em `docs/operations/notifications.md` (2026-12-07).
 - [x] T081 [US1] Documentar rollback, compatibilidade com `status_notifications` existentes e operação/custos em `garage-flow-auth-lambda:README.md` e `garage-flow:docs/operations/notifications.md`.
 
 ## Dependências críticas
