@@ -34,23 +34,19 @@ Objetivo: deixar a documentação viva consistente antes de abrir novos recortes
 
 Critério de saída: `develop` verde e um único handoff operacional atual.
 
-## Prioridade 1 — validação controlada de HPA/capacidade
+## Prioridade 1 — decisão de capacidade após validação HPA
 
-Objetivo: provar ou refutar o envelope 2–3 réplicas em homologação.
+Status 2026-12-07: validação controlada executada e envelope 2–3 reprovado na capacidade fixa atual. O HPA escalou 2→3 por CPU sustentada e retornou 3→2 após a remoção da carga, sem OOMKill/restarts, mas a terceira réplica ficou `Pending` por memória insuficiente nos dois nodes. Evidência sanitizada em `docs/architecture/hpa-load-validation.md` e adendo na ADR-003.
 
-Contexto: HPA já está versionado para 2–3, scale-up gradual e rollout sem surge. Ainda não houve validação de carga real controlada.
+Próxima decisão necessária antes de repetir validação:
 
-Passos propostos:
+1. capacidade fixa adicional, com custo contínuo explícito;
+2. Cluster Autoscaler no node group gerenciado existente;
+3. Karpenter em recorte próprio;
+4. nodes maiores ou outro envelope arquitetural;
+5. eventual redução de `memory.request` somente se novas medições mostrarem margem segura — a validação atual não mostra essa margem.
 
-1. Ler `docs/architecture/hpa-load-validation.md` e ADR-003.
-2. Confirmar saúde inicial: pods, HPA, requests/limits, metrics-server e node group.
-3. Executar carga sintética controlada e limitada, sem dados reais e sem afetar integrações externas.
-4. Observar escala `2 → 3`, ausência de pods `Pending`, CPU/memória e erros HTTP.
-5. Remover a carga e observar retorno `3 → 2`.
-6. Se a capacidade for insuficiente, não improvisar aumento de nodes; abrir decisão sobre Karpenter/cluster-autoscaler ou novo envelope.
-7. Registrar evidência sanitizada e atualizar T035/T047/FR-012 somente com o que foi realmente comprovado.
-
-Checkpoint obrigatório: autorização para gerar carga no ambiente e eventualmente alterar capacidade.
+Não improvisar aumento de nodes nem alterar Terraform/cluster sem checkpoint explícito de custo, rollback e critério de validação.
 
 ## Prioridade 2 — Datadog/observabilidade real no EKS
 
