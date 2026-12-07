@@ -710,3 +710,24 @@ Dois monitores ficaram em `Alert` durante/após a validação:
 - Tratar o alerta de memória como decisão de capacidade/JVM, não como ajuste cosmético de monitor.
 - Executar reconciliação Datadog fina de custo/cardinalidade com dados de billing/console quando autorizado.
 - Avaliar em mudança separada a atualização não relacionada do addon `kube-proxy` exibida pelo Terraform baseline; ela não foi aplicada porque a correção Datadog usou apply *targeted*.
+
+### Redução do consumo de memória da JVM — 2026-12-07
+
+**Diagnóstico (read-only):** com o tracer, cada pod do backend usava ~`489–492Mi` (working set) contra request de `512Mi` (~96%), cerca de `90–120Mi` acima do observado antes do Datadog (~`365–406Mi`). O heap usava só ~`40Mi` (máx. `247Mi`); o restante era non-heap (~`205Mi`, Metaspace ~`141Mi`), threads e overhead do tracer. Os nodes estavam com 95–98% de requests de memória e o rollout usa `maxSurge=0`, então aumentar o request faria o pod novo ficar `Pending` ou exigiria um terceiro node (~US$ 16,78/mês).
+
+**Mudança (opção de menor custo, reversível):** `JAVA_TOOL_OPTIONS=-XX:+UseSerialGC -Xss512k -XX:MaxMetaspaceSize=192m -XX:ReservedCodeCacheSize=64m` no container `backend`, sem rebuild de imagem. O tracer continua carregado: a injeção Datadog usa `LD_PRELOAD` (`dd-java-agent` presente no mapa do processo) e não depende de `JAVA_TOOL_OPTIONS`.
+
+**Resultado medido após rollout (2/2, sem restarts):**
+
+| Condição | Memória por pod | % do request |
+| --- | --- | --- |
+| Antes (idle) | ~489–492Mi | ~96% |
+| Depois (idle) | ~423–428Mi | ~83% |
+| Depois, sob carga (1.402 req, 4 workers, 3 min) | ~448–455Mi | ~88% |
+
+- HPA não escalou (CPU máx. ~45%/70%); nenhum node adicional; 0 respostas diferentes de 404 nos probes.
+- Traces e logs continuaram chegando (17 spans indexados e 12 logs para os IDs `dd-eks-jvmtune*`, métrica `trace.servlet.request.hits` ativa).
+- Latência warm inalterada (~`0.58s` externo, igual à anterior). Os pods recém-criados tiveram cold start de ~`4s` externo no primeiro lote concorrente e uma requisição de ~`8s` no início da carga; é comportamento de pod frio, mas deve ser considerado na janela pós-deploy do monitor p95.
+- Monitor de memória passou de `Alert` para `Warn`; p95 permanece `OK`.
+
+**Ressalva:** a margem continua pequena (~12% sob carga). Se a carga real crescer, a decisão correta é aumentar `memory.request` e aceitar o terceiro node. As flags não devem ser reduzidas mais sem novo teste.
