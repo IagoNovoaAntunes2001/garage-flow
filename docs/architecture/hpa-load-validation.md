@@ -2,7 +2,7 @@
 
 **Status**: executado em 2026-12-07; reprovado para o envelope 2–3 sobre a capacidade fixa atual de dois nodes `t3.small`.
 **Data da decisão**: 2026-12-06
-**Decisão relacionada**: [ADR-003](adr/003-hpa-capacidade-controlada-homologacao.md)
+**Decisão relacionada**: [ADR-003](adr/003-hpa-capacidade-controlada-homologacao.md), substituída pela [ADR-007](adr/007-cluster-autoscaler-capacidade-homologacao.md)
 
 ## Objetivo
 
@@ -90,3 +90,17 @@ Na homologação temporária de 2026-12-06, o HPA oscilou 2→4→2 durante o aq
 ### Conclusão operacional
 
 A validação reprova o desenho “HPA 2–3 sem elasticidade de nodes” na capacidade fixa atual. FR-012/T047 não devem ser marcados como atendidos. A decisão precisa ser reaberta entre capacidade fixa adicional, Cluster Autoscaler/Karpenter, nodes maiores ou outro envelope arquitetural. Não reduzir `memory.request` automaticamente.
+
+## Decisão posterior — 2026-12-07
+
+A análise de capacidade/custos escolheu **Cluster Autoscaler sobre o managed node group existente** como caminho recomendado, preservando `min=2 desired=2 max=3` e o HPA 2–3. A decisão está registrada na [ADR-007](adr/007-cluster-autoscaler-capacidade-homologacao.md). A implementação foi versionada em `garage-flow-infra-kubernetes`, mas ainda não foi aplicada nem instalada no cluster.
+
+Portanto, este documento continua sendo a evidência válida de que a capacidade fixa anterior era insuficiente. Uma nova validação controlada somente poderá ser considerada após:
+
+1. concessão revisada das permissões incrementais da role deployer;
+2. apply autorizado da role/Pod Identity do Cluster Autoscaler;
+3. instalação autorizada do controller via Helm;
+4. verificação de logs/descoberta sem erros;
+5. nova autorização explícita para gerar carga real.
+
+Os critérios da nova validação passam a exigir também que o terceiro node seja provisionado automaticamente, que a terceira réplica fique `Ready` sem intervenção manual e que o node extra seja removido após o retorno da carga ao baseline.

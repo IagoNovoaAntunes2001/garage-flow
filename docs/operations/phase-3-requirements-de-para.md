@@ -55,6 +55,16 @@ Consulta read-only ao Cost Explorer para 2026-12-01 até 2026-12-07, excluindo c
 - uma consulta filtrando `project=garage-flow` retornou **USD 0**, o que indica que a tag de alocação de custo não está ativada/reconhecida no billing, não que o custo real seja zero;
 - portanto, o custo exato do Garage Flow permanece **não auditável por tag no billing** neste momento. A recomendação é tratar ativação de cost allocation tags e consolidação de custo como tarefa da próxima sessão, sem alterar billing sem checkpoint.
 
+### Complemento de custo/capacidade em 2026-12-07
+
+Para a decisão de capacidade da ADR-007, foram consultados Cost Explorer e Price List API sem alterar billing nem recursos:
+
+- total observado do projeto AWS em 2026-12-01 até 2026-12-06, excluindo o dia corrente: **USD 17,16845457**; o período é parcial e não deve ser normalizado mentalmente como custo mensal;
+- uso `USE2-BoxUsage:t3.small` no período: **USD 1,1495004352**; gp3: **USD 0,1204301056**; NAT Gateway horas/bytes: aproximadamente **USD 2,2394**;
+- preço público on-demand em `us-east-2`: `t3.small` **USD 0,0208/h**, `t3.medium` **USD 0,0416/h**, gp3 single-AZ **USD 0,08/GB-mês**;
+- estimativa mensal calculada por script com 730 h/mês: 1 node `t3.small` + 20 GiB gp3 = **USD 16,78**; 2 nodes atuais = **USD 33,57**; 3 nodes fixos = **USD 50,35**; 2× `t3.medium` = **USD 63,94**;
+- para Cluster Autoscaler, o terceiro node dinâmico foi estimado em **USD 0,0230/h** enquanto existir, convergindo para **USD 16,78/mês** somente se ficar ativo continuamente.
+
 ## De-para dos requisitos oficiais da Fase 3
 
 | Req. | Requisito oficial | Estado | Onde está no repositório | Evidência/lacuna atual |
@@ -71,7 +81,7 @@ Consulta read-only ao Cost Explorer para 2026-12-01 até 2026-12-07, excluindo c
 | FR-009 | README completo por repositório | **Parcial** | `README.md` nos quatro repos | READMEs existem e foram reconciliados localmente com a homologação executada; ainda faltam diagramas específicos, instruções finais, links de API/operação e revisão editorial final. README da aplicação é amplo, mas ainda carrega conteúdo de fases anteriores/monorepo. |
 | FR-010 | Dockerfile quando aplicável | **Atendido H** | `garage-flow/Dockerfile` | Dockerfile final usa build x86_64, runtime Alpine pinado por digest, usuário não-root 10001, CA RDS e `apk upgrade`. Imagem final teve scan ECR 0 findings. Infra repos não exigem Dockerfile; Lambda é zip Python. |
 | FR-011 | Banco de dados gerenciado | **Atendido H** | `garage-flow-infra-database/terraform/database.tf`; `garage-flow-infra-database/docs/database-bootstrap.md` | RDS PostgreSQL 16 privado, `rds.force_ssl=1`, storage criptografado, deletion protection, backups e secrets criados. Bancos lógicos homologação/produção, roles app/readonly/migrate e grants mínimos aplicados. |
-| FR-012 | Cluster Kubernetes com escalabilidade | **Parcial — validação reprovada** | `garage-flow-infra-kubernetes/terraform/platform.tf`; `garage-flow/k8s/deployment.yaml`, `service.yaml`, `hpa.yaml`; `garage-flow/docs/architecture/hpa-load-validation.md`; ADR-003 | Validação controlada executada em 2026-12-07: o HPA escalou 2→3 por CPU sustentada e retornou 3→2 após a remoção da carga, sem OOMKill/restarts; porém a terceira réplica permaneceu `Pending` por memória insuficiente nos dois nodes fixos. O envelope sem elasticidade de nodes não comprova escalabilidade útil; reabrir decisão entre capacidade adicional, Karpenter/Cluster Autoscaler, nodes maiores ou outro envelope. |
+| FR-012 | Cluster Kubernetes com escalabilidade | **Parcial — implementação pendente** | `garage-flow-infra-kubernetes/terraform/platform.tf`; `garage-flow-infra-kubernetes/terraform/cluster-autoscaler.tf`; `garage-flow/k8s/deployment.yaml`, `service.yaml`, `hpa.yaml`; `garage-flow/docs/architecture/hpa-load-validation.md`; ADR-007 | Validação controlada executada em 2026-12-07: o HPA escalou 2→3 por CPU sustentada e retornou 3→2 após a remoção da carga, sem OOMKill/restarts; porém a terceira réplica permaneceu `Pending` por memória insuficiente nos dois nodes fixos. A ADR-007 escolheu Cluster Autoscaler no managed node group existente; implementação versionada, mas ainda não aplicada/instalada nem revalidada sob carga. |
 | FR-013 | Terraform para provisionamento | **Atendido H** | `garage-flow-infra-kubernetes/terraform/`; `garage-flow-infra-database/terraform/`; `garage-flow-auth-lambda/infra/` | Infra real provisionada por Terraform em states separados. Applies foram manuais/checkpointados, não pipeline. |
 | FR-014 | Preservar dados e evitar recriação indevida | **Parcial** | guardrails em Terraform, `prevent_destroy`, deletion protection e docs de rollback/bootstrap | A estratégia é greenfield porque a infra antiga já havia sido removida. Applies recentes não destruíram recursos e plataforma final ficou sem changes. Backup/restore real ainda não foi ensaiado; retenção foi reduzida temporariamente para 1 dia por restrição do plano FREE. |
 | FR-015 | Integrar Datadog ou equivalente | **Parcial** | `garage-flow/observability/datadog/`; anotações em `k8s/deployment.yaml`; spec 003 | Dashboards/monitores estão codificados e instrumentação existe, mas não há Datadog Agent/admission controller no EKS real. Não há coleta/traces do workload AWS atual. |
@@ -81,7 +91,7 @@ Consulta read-only ao Cost Explorer para 2026-12-01 até 2026-12-07, excluindo c
 | FR-019 | Demonstrar dashboard, logs e traces no vídeo | **Ausente** | — | Sem agente/coleta no EKS e sem vídeo. |
 | FR-020 | Diagrama de componentes com nuvem, APIs, banco e monitoramento | **Parcial** | diagramas antigos em `garage-flow/docs/architecture/` | Não existe ainda `phase-3-components.md` cobrindo a arquitetura final implementada. |
 | FR-021 | Diagrama de sequência de autenticação e abertura de OS | **Parcial** | `garage-flow/docs/architecture/sequences.md` e threat model | Existem sequências/documentos de apoio, mas falta diagrama final específico do fluxo CPF → Lambda → JWT → API Gateway → abertura de OS. |
-| FR-022 | RFCs e ADRs | **Parcial** | `docs/architecture/rfc/003-separacao-repositorios-reprovisionamento.md`; `docs/architecture/adr/005-separacao-multirepo-greenfield.md` | Há templates e uma decisão importante documentada, mas faltam RFCs/ADRs formais para nuvem, CPF/JWT, ambientes, HPA/Karpenter, observabilidade/custos e notificações. |
+| FR-022 | RFCs e ADRs | **Parcial** | `docs/architecture/rfc/003-separacao-repositorios-reprovisionamento.md`; `docs/architecture/adr/005-separacao-multirepo-greenfield.md`; `docs/architecture/adr/007-cluster-autoscaler-capacidade-homologacao.md` | Há templates e decisões importantes documentadas, incluindo separação greenfield e Cluster Autoscaler, mas faltam RFCs/ADRs formais para nuvem, CPF/JWT, ambientes, observabilidade/custos e notificações. |
 | FR-023 | Justificativa do banco, modelo relacional, ER e relacionamentos | **Parcial** | migrations, documentos DDD e `docs/ddd/` | Não há documento final em `docs/database/` com justificativa formal e diagrama ER. |
 | FR-024 | Vídeo público/não listado até 15 minutos | **Ausente** | somente roteiros da fase 2 em `docs/submission/` | Não há roteiro final da fase 3 nem vídeo. |
 | FR-025 | PDF final, links e `soat-architecture` em todos os repos | **Parcial/Externo** | `docs/operations/repository-access.md`; templates de submissão | Convites `write` para `soat-architecture` continuam **pendentes de aceite** nos quatro repos. Não há PDF final nem evidência de envio ao portal. |
@@ -142,7 +152,7 @@ Ressalvas:
 
 ### P0 — corrigir antes de declarar pronto para vídeo
 
-1. **Validar HPA/capacidade no EKS real** após deploy da decisão já versionada: envelope 2–3, rollout sem surge e carga controlada; decidir separadamente se Karpenter/cluster-autoscaler serão implementados.
+1. **Aplicar/instalar e validar a capacidade decidida na ADR-007** no EKS real: Cluster Autoscaler no managed node group existente, envelope HPA 2–3, rollout sem surge e nova carga controlada somente após checkpoints.
 2. **Finalizar evidências versionáveis da homologação** com revisão editorial dos documentos antigos que ainda mencionam working tree/PRs já resolvidos.
 3. **Concluir os PRs/documentação operacional abertos** nos quatro repos, preservando guardrails e separação de escopo.
 

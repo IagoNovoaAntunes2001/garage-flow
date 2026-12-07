@@ -34,19 +34,24 @@ Objetivo: deixar a documentação viva consistente antes de abrir novos recortes
 
 Critério de saída: `develop` verde e um único handoff operacional atual.
 
-## Prioridade 1 — decisão de capacidade após validação HPA
+## Prioridade 1 — aplicar e validar capacidade com Cluster Autoscaler
 
-Status 2026-12-07: validação controlada executada e envelope 2–3 reprovado na capacidade fixa atual. O HPA escalou 2→3 por CPU sustentada e retornou 3→2 após a remoção da carga, sem OOMKill/restarts, mas a terceira réplica ficou `Pending` por memória insuficiente nos dois nodes. Evidência sanitizada em `docs/architecture/hpa-load-validation.md` e adendo na ADR-003.
+Status 2026-12-07: a validação controlada reprovou o envelope 2–3 na capacidade fixa anterior porque a terceira réplica ficou `Pending` por memória. A análise de custos/opções foi concluída e a **ADR-007 escolheu Cluster Autoscaler sobre o managed node group existente**, preservando `min=2 desired=2 max=3` e o HPA 2–3.
 
-Próxima decisão necessária antes de repetir validação:
+A implementação está versionada em `garage-flow-infra-kubernetes`, mas **não foi aplicada nem instalada**:
 
-1. capacidade fixa adicional, com custo contínuo explícito;
-2. Cluster Autoscaler no node group gerenciado existente;
-3. Karpenter em recorte próprio;
-4. nodes maiores ou outro envelope arquitetural;
-5. eventual redução de `memory.request` somente se novas medições mostrarem margem segura — a validação atual não mostra essa margem.
+- Terraform/IAM/Pod Identity: `terraform/cluster-autoscaler.tf`;
+- Helm values: `kubernetes/cluster-autoscaler/values.yaml`;
+- runbook/custos/critérios: `docs/cluster-autoscaler.md`;
+- permissões incrementais da role deployer: `bootstrap/deploy-access/policies/platform-cluster-autoscaler-w3.json.tpl`.
 
-Não improvisar aumento de nodes nem alterar Terraform/cluster sem checkpoint explícito de custo, rollback e critério de validação.
+Próximos checkpoints obrigatórios, sem improvisar aumento manual de nodes:
+
+1. revisar/aprovar a concessão incremental W3 da role deployer;
+2. revisar plano Terraform do autoscaler com `add/change/destroy` antes de qualquer apply;
+3. instalar o controller Helm somente após apply e conferência de versões;
+4. validar logs/descoberta e estado basal de 2 nodes;
+5. autorizar explicitamente nova carga controlada e observar scale-up de node, terceira réplica `Ready`, scale-down e retorno a 2 nodes.
 
 ## Prioridade 2 — Datadog/observabilidade real no EKS
 
@@ -121,7 +126,7 @@ Antes de produção:
 
 A fase só deve ser declarada completa quando cada item estiver comprovado em homologação ou formalmente aceito como exceção:
 
-- HPA/capacidade validado ou ADR revisado;
+- HPA/Cluster Autoscaler/capacidade validados ou exceção formalmente aceita;
 - observabilidade real validada ou alternativa equivalente decidida;
 - CI/CD de homologação reproduzível;
 - documentação final e evidências consistentes;
