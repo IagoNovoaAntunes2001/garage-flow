@@ -20,9 +20,10 @@ O núcleo mais arriscado já existe e foi validado em homologação real:
 As principais lacunas que impedem declarar conformidade final são:
 
 1. **CI/CD automático de homologação/produção ainda não está implementado nos quatro repositórios**; o deploy atual foi manual/checkpointado.
-2. **Datadog não está instalado/coletando no EKS real**; há artefatos e instrumentação no repositório, mas não há evidência AWS/EKS de dashboards, logs e traces.
-3. **Documentação final, diagramas formais, READMEs completos, vídeo e PDF ainda não estão prontos.**
-4. **O convite de `soat-architecture` continua pendente de aceite nos quatro repositórios.**
+2. **Documentação final, diagramas formais, READMEs completos, vídeo e PDF ainda não estão prontos.**
+3. **O convite de `soat-architecture` continua pendente de aceite nos quatro repositórios.**
+
+Datadog já foi instalado e validado no EKS real em 2026-12-07, com logs, métricas e traces correlacionados. Permanecem ressalvas operacionais documentadas: saturação de memória pós-instrumentação e revisão final de custos/cardinalidade.
 
 ## Legenda
 
@@ -84,10 +85,10 @@ Para a decisão de capacidade da ADR-007, foram consultados Cost Explorer e Pric
 | FR-012 | Cluster Kubernetes com escalabilidade | **Atendido H** | `garage-flow-infra-kubernetes/terraform/platform.tf`; `garage-flow-infra-kubernetes/terraform/cluster-autoscaler.tf`; `garage-flow/k8s/deployment.yaml`, `service.yaml`, `hpa.yaml`; `garage-flow/docs/architecture/hpa-load-validation.md`; ADR-007 | Validação final em 2026-12-07 aprovada: HPA escalou 2→3 por CPU sustentada; a terceira réplica ficou `Pending` apenas até o Cluster Autoscaler criar o terceiro node; a réplica ficou Ready sem intervenção manual; após remover a carga, HPA retornou 3→2 e o node extra foi removido, finalizando em aplicação 2/2 e 2 nodes. Sem OOMKill/restarts ou erros de autorização. |
 | FR-013 | Terraform para provisionamento | **Atendido H** | `garage-flow-infra-kubernetes/terraform/`; `garage-flow-infra-database/terraform/`; `garage-flow-auth-lambda/infra/` | Infra real provisionada por Terraform em states separados. Applies foram manuais/checkpointados, não pipeline. |
 | FR-014 | Preservar dados e evitar recriação indevida | **Parcial** | guardrails em Terraform, `prevent_destroy`, deletion protection e docs de rollback/bootstrap | A estratégia é greenfield porque a infra antiga já havia sido removida. Applies recentes não destruíram recursos e plataforma final ficou sem changes. Backup/restore real ainda não foi ensaiado; retenção foi reduzida temporariamente para 1 dia por restrição do plano FREE. |
-| FR-015 | Integrar Datadog ou equivalente | **Parcial** | `garage-flow/observability/datadog/`; anotações em `k8s/deployment.yaml`; spec 003 | Dashboards/monitores estão codificados e instrumentação existe, mas não há Datadog Agent/admission controller no EKS real. Não há coleta/traces do workload AWS atual. |
-| FR-016 | Monitorar latência, CPU/memória K8s, healthchecks, uptime e falhas de OS | **Parcial** | métricas Micrometer/Prometheus e logs na aplicação; probes/HPA; artefatos Datadog | Aplicação expõe métricas e probes; HPA usa CPU/memória do metrics-server; targets NLB estão healthy. Falta coleta central no Datadog/EKS e evidência de uptime/falhas de OS no ambiente real. |
+| FR-015 | Integrar Datadog ou equivalente | **Atendido H** | `garage-flow/k8s/datadog/values.yaml`; `garage-flow-infra-kubernetes/terraform/datadog.tf`; `garage-flow/observability/datadog/`; spec 003 | Datadog Agent/Cluster Agent instalados no EKS real em 2026-12-07; admission controller instrumentou o workload; logs, métricas e traces chegaram com unified tags e `kube_cluster_name:garage-flow-shared`. Ressalvas: memória saturada pós-instrumentação e custo recorrente a consolidar. |
+| FR-016 | Monitorar latência, CPU/memória K8s, healthchecks, uptime e falhas de OS | **Atendido H com ressalva** | métricas Micrometer/Prometheus; `observability/datadog/`; `docs/operations/observability-validation.md` | Latência HTTP, CPU/memória Kubernetes, HPA e eventos/health operacional passaram a ser coletados no Datadog do EKS real; dashboards/monitores estão alimentados. Ainda não houve novo fluxo de OS nesta validação, então métricas de falha/volume de OS dependem de tráfego de negócio futuro. |
 | FR-017 | Logs estruturados JSON com correlação | **Atendido H parcial** | `CorrelationIdFilter` e logging estruturado em `garage-flow/src/main/kotlin/` | Logs da aplicação estão em JSON, contêm correlação e a varredura não encontrou CPF/JWT/secrets. Falta validação cruzada completa de correlação entre API Gateway/Lambda/app e traces. |
-| FR-018 | Dashboards de volume diário OS, tempo médio e erros de integração | **Parcial** | `garage-flow/observability/datadog/dashboard-ordens-servico.json` e `dashboard-operacao.json` | Artefatos existem, mas não há evidência de dashboards alimentados pelo EKS/AWS atual. |
+| FR-018 | Dashboards de volume diário OS, tempo médio e erros de integração | **Parcial** | `garage-flow/observability/datadog/dashboard-ordens-servico.json` e `dashboard-operacao.json` | Dashboards permanecem codificados/intactos e o dashboard operacional já recebe métricas/logs/traces do EKS. Como a validação foi deliberadamente somente leitura e nenhuma OS foi criada, o volume diário/tempo médio de OS ainda precisa de evidência com fluxo de negócio autorizado. |
 | FR-019 | Demonstrar dashboard, logs e traces no vídeo | **Ausente** | — | Sem agente/coleta no EKS e sem vídeo. |
 | FR-020 | Diagrama de componentes com nuvem, APIs, banco e monitoramento | **Parcial** | diagramas antigos em `garage-flow/docs/architecture/` | Não existe ainda `phase-3-components.md` cobrindo a arquitetura final implementada. |
 | FR-021 | Diagrama de sequência de autenticação e abertura de OS | **Parcial** | `garage-flow/docs/architecture/sequences.md` e threat model | Existem sequências/documentos de apoio, mas falta diagrama final específico do fluxo CPF → Lambda → JWT → API Gateway → abertura de OS. |
@@ -104,7 +105,7 @@ Para a decisão de capacidade da ADR-007, foram consultados Cost Explorer e Pric
 | SC-002 — nenhum plan final propõe destroy/recreate indevido | **Parcial** | Os applies desta trilha não destruíram recursos e a plataforma final convergiu com `No changes`. É preciso repetir/validar plans finais nos repos de banco/plataforma e registrar evidências versionáveis. |
 | SC-003 — fluxo completo CPF, abertura de OS e consulta protegida | **Atendido H** | Validado em homologação real: login CPF, JWT customer, criação/consulta de OS, isolamento por dono, tracking, aprovação e início de execução. Abertura de OS foi feita com ADMIN, conforme fluxo do produto. |
 | SC-004 — deploys por pipeline, não comandos manuais | **Ausente** | Todo o provisionamento/deploy atual foi manual, embora checkpointado e registrado. Este é um bloqueador central do enunciado. |
-| SC-005 — dashboards/logs/traces em vídeo | **Ausente** | Sem Datadog Agent no EKS e sem vídeo. |
+| SC-005 — dashboards/logs/traces em vídeo | **Parcial** | Datadog está instalado e validado no EKS, com evidências API de dashboards/logs/traces. O vídeo ainda não foi gravado. |
 | SC-006 — documentação suficiente para avaliador | **Parcial** | Existe muita documentação operacional/de decisão; uma reconciliação inicial de tasks/READMEs foi feita na working tree, mas ainda faltam diagramas finais, READMEs finais, roteiro/vídeo/PDF e revisão editorial consistente. |
 
 ## Funcionalidade de negócio herdada das fases 1–2
@@ -144,7 +145,7 @@ Ressalvas:
 | CI de validação | Sim | Não aplicável | Existe nos quatro repos. |
 | CD automático homolog/prod | **Não** | **Não** | Bloqueador. |
 | Notificações serverless | Parcial | **Não** | Código/Terraform em PRs de revisão; continua bloqueador até merge, apply/deploy e validação E2E. |
-| Datadog em EKS/AWS | Parcial | **Não** | Artefatos sim; coleta real não. |
+| Datadog em EKS/AWS | Sim | **Sim** | Coleta real validada em 2026-12-07; ressalvas de memória/custo documentadas. |
 | Diagramas/documentação final | Parcial | Não aplicável | Faltam artefatos formais da fase 3. |
 | Vídeo/PDF/portal | **Não** | Não aplicável | Depende de concluir lacunas técnicas. |
 
@@ -172,12 +173,9 @@ Ressalvas:
 
 ### P1 — observabilidade
 
-8. **Instalar/configurar Datadog no EKS real** ou equivalente aprovado:
-   - agente/admission controller;
-   - métricas de cluster;
-   - logs e traces;
-   - dashboards/monitores alimentados;
-   - evidência sem segredos/CPF.
+8. **Datadog no EKS real — etapa principal concluída em 2026-12-07**:
+   - agente/admission controller, métricas de cluster, logs, traces e dashboards/monitores alimentados foram validados;
+   - restam tratar o alerta real de memória/capacidade, reconsultar p95 após a janela móvel e consolidar custos/cardinalidade recorrentes.
 9. **Validar correlação end-to-end** e sanidade de logs em app, Lambda, authorizer e API Gateway.
 
 ### P2 — documentação/entrega

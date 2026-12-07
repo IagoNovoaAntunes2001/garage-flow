@@ -179,6 +179,7 @@ check(re.search(r"-\s+name:\s+management\s*\n\s+port:\s+8081\s*\n\s+targetPort:\
 
 for snippet, message in [
     ("  site: datadoghq.com", "site Datadog deve ser datadoghq.com"),
+    ("  clusterName: garage-flow-shared", "clusterName deve distinguir o EKS real garage-flow-shared"),
     ("    - \"project:garage-flow\"", "Agent deve carregar tag project:garage-flow"),
     ("    - \"env:homologacao\"", "configuração base do Agent deve ser explicitamente de homologacao"),
     ("  apiKeyExistingSecret: datadog-credentials", "Agent deve usar somente secret externo datadog-credentials"),
@@ -194,11 +195,26 @@ for snippet, message in [
     ("  containerLifecycle:\n    enabled: false", "eventos de ciclo de vida de containers devem permanecer desativados na coleta mínima"),
     ("  remoteConfiguration:\n    enabled: false", "remote configuration legada deve permanecer desativada na validação controlada"),
     ("  operator:\n    enabled: false", "Datadog Operator deve permanecer desativado na instalação mínima"),
-    ("    enabled: true\n    mutateUnlabelled: false\n    configMode: socket\n    failurePolicy: Ignore", "Admission Controller deve ser opt-in, socket e failurePolicy Ignore"),
+    ("    enabled: true\n    mutateUnlabelled: false\n    configMode: service\n    failurePolicy: Ignore", "Admission Controller deve ser opt-in, usar configMode service compatível com PodSecurity e failurePolicy Ignore"),
 ]:
     check(snippet in values, message)
 check(re.search(r"^remoteConfiguration:\n  enabled: false\s*$", values, re.MULTILINE) is not None,
       "remoteConfiguration preferencial de nível superior deve permanecer desativada")
+
+network_policy = read_required("k8s/network-policy.yaml")
+for snippet, message in [
+    ("name: allow-datadog-apm-egress", "NetworkPolicy deve conter egresso APM dedicado ao Datadog"),
+    ("kubernetes.io/metadata.name: datadog", "egresso APM deve restringir namespace destino a datadog"),
+    ("app: datadog-agent", "egresso APM deve restringir pods destino ao Datadog Agent"),
+    ("172.20.0.0/16", "egresso APM deve incluir apenas o CIDR de Services necessário"),
+    ("port: 8126", "egresso APM deve ficar limitado à porta TCP 8126"),
+]:
+    check(snippet in network_policy, message)
+for snippet, message in [
+    ("memory: 192Mi", "resources controlados devem existir para agentes Datadog"),
+    ("memory: 96Mi", "resources controlados devem existir para o Cluster Agent"),
+]:
+    check(snippet in values, message)
 check(not re.search(r"^\s*apiKey:\s*\S+", values, re.MULTILINE), "values.yaml não pode conter apiKey literal")
 check(not re.search(r"^\s*appKey:\s*\S+", values, re.MULTILINE), "values.yaml não pode conter appKey literal")
 
