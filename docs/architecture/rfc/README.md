@@ -20,7 +20,7 @@ RFCs discutem mudanças arquiteturais relevantes **antes** da implementação. U
 | 003 | Separação do monorepo em quatro repositórios com reprovisionamento greenfield | [aprovada](003-separacao-repositorios-reprovisionamento.md) |
 | 004 | Estratégia de ambientes: `develop`=homologação, `main`=produção, isolamento lógico compartilhado | a criar |
 | 005 | Observabilidade Datadog: conta compartilhada, guardrails de custo e cardinalidade | a criar |
-| 006 | Notificações serverless (eventos + function + serviço de e-mail gerenciado) | a criar |
+| 006 | Notificações serverless (eventos + function + serviço de e-mail gerenciado) | [em revisão](006-notificacoes-serverless.md) |
 
 Os conteúdos devem referenciar as decisões já confirmadas em 2026-12-03 registradas em
 `specs/004-fase-3-corporativa/plan.md` (D1–D7) sem reabri-las.
