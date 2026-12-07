@@ -1,6 +1,6 @@
 # ADR-003: Escalabilidade de homologação por HPA com envelope de capacidade controlado
 
-**Status**: aceito
+**Status**: substituído por ADR-007
 **Data**: 2026-12-06
 **Contexto relacionado**: T035, T047 e T062 da spec 004, FR-012, `docs/architecture/phase-2-karpenter.md`, `docs/operations/phase-3-requirements-de-para.md`
 
