@@ -20,7 +20,7 @@ O núcleo mais arriscado já existe e foi validado em homologação real:
 As principais lacunas que impedem declarar conformidade final são:
 
 1. **CI/CD automático de homologação/produção ainda não está implementado nos quatro repositórios**; o deploy atual foi manual/checkpointado.
-2. **Notificações serverless exigidas pela decisão T002/FR-004A não foram implementadas**; existe apenas a base anterior de outbox/SMTP na aplicação, desabilitada no deploy atual.
+2. **Notificações serverless exigidas pela decisão T002/FR-004A estão implementadas em código/Terraform, mas ainda não foram deployadas nem validadas end-to-end**; o deploy atual permanece com `NOTIFICATIONS_ENABLED=false`.
 3. **Datadog não está instalado/coletando no EKS real**; há artefatos e instrumentação no repositório, mas não há evidência AWS/EKS de dashboards, logs e traces.
 4. **Documentação final, diagramas formais, READMEs completos, vídeo e PDF ainda não estão prontos.**
 5. **Há um defeito de contrato:** tracking sem `X-Service-Order-Token` retorna 500 por header ausente, em vez de resposta 4xx consistente.
@@ -66,7 +66,7 @@ Consulta read-only ao Cost Explorer para 2026-12-01 até 2026-12-07, excluindo c
 | FR-002 | Proteger rotas sensíveis com autenticação via CPF | **Parcial** | `garage-flow-auth-lambda/src/garage_flow_auth/authorizer.py`; `garage-flow-infra-kubernetes/terraform/main.tf`; `garage-flow/src/main/kotlin/.../CustomerServiceOrderController.kt` | Rotas customer exigem JWT CUSTOMER e autorização por dono foi validada. Nem todo cenário de token/expiração/inatividade foi validado em AWS; tracking continua protegido por token opaco da OS, por decisão de design. |
 | FR-003 | Function valida CPF, consulta cliente e emite JWT | **Atendido H** | `garage-flow-auth-lambda/src/garage_flow_auth/`; `garage-flow-auth-lambda/infra/` | Function e authorizer deployados. Login customer válido retornou 200; JWT tem `sub` UUID e não carrega CPF/documento. CPF inválido e inexistente retornaram 401. |
 | FR-004 | Impedir inexistente/inativo, token inválido/expirado e acesso cruzado | **Parcial** | testes em `garage-flow-auth-lambda/tests/`; testes de autorização e controllers em `garage-flow/src/test/` | Em AWS foram comprovados: inexistente/inválido 401, acesso cruzado 404, role errado 403. Inativo e token expirado/secret/issuer/audience inválidos estão cobertos em testes, mas ainda não foram repetidos como prova E2E em homologação. |
-| FR-004A | Notificações serverless com eventos + function + email gerenciado | **Ausente** | base antiga em `garage-flow/src/main/kotlin/.../notification/` e migration `V3__status_notifications.sql` | Não há fila/barramento, function consumidora, SES/serviço gerenciado nem testes no repositório `garage-flow-auth-lambda`. O worker/outbox SMTP existe como implementação anterior, mas está desabilitado no deploy (`NOTIFICATIONS_ENABLED=false`) e não atende ao requisito serverless. |
+| FR-004A | Notificações serverless com eventos + function + email gerenciado | **Parcial** | RFC-006; `garage-flow-auth-lambda:docs/notifications-design.md`; worker SQS e migration V4 em `garage-flow`; Terraform opt-in em `garage-flow-auth-lambda`; IAM opt-in em `garage-flow-infra-kubernetes` | Código, testes locais e Terraform desligado por padrão foram implementados nos PRs de revisão. Ainda não houve apply/deploy, identidades SES verificadas, e-mail recebido ou cenário DLQ validado em homologação. O worker SMTP legado permanece disponível como rollback/transição e o deploy atual segue com `NOTIFICATIONS_ENABLED=false`. |
 | FR-005 | Quatro repositórios separados | **Parcial** | `garage-flow`, `garage-flow-auth-lambda`, `garage-flow-infra-kubernetes`, `garage-flow-infra-database` | Os quatro existem e são públicos. A separação funcional está avançada, mas o repo da aplicação ainda contém `infra/` legado e documentos/manifestos em transição; T038 de limpeza/reorganização não foi concluída. |
 | FR-006 | CI/CD funcional em cada repositório | **Parcial** | `.github/workflows/ci.yml` e `branch-policy.yml` nos quatro repos | CI de build/validação existe. Não há CD real nos três repos novos; o workflow do app é legado/monorepo e condicionado a variáveis/runners antigos. O provisionamento/deploy atual foi manual com checkpoints. |
 | FR-007 | `main`/`master` protegidas e PR obrigatório | **Atendido H** | workflows `branch-policy`; evidência em `docs/operations/repository-access.md` | API GitHub confirmou em 2026-12-06 proteção de `main` e `develop` nos quatro repos: PR obrigatório, checks `build`/`branch-policy`, enforce admins, sem force push/deletion. Falta apenas teste controlado de push direto, se ainda for exigido. |
@@ -136,7 +136,7 @@ Ressalvas:
 | Lambda auth + authorizer + testes | Sim | Sim | Working tree pode estar parcialmente sincronizada; precisa revisão de diffs e PR. |
 | CI de validação | Sim | Não aplicável | Existe nos quatro repos. |
 | CD automático homolog/prod | **Não** | **Não** | Bloqueador. |
-| Notificações serverless | **Não** | **Não** | Bloqueador funcional. |
+| Notificações serverless | Parcial | **Não** | Código/Terraform em PRs de revisão; continua bloqueador até merge, apply/deploy e validação E2E. |
 | Datadog em EKS/AWS | Parcial | **Não** | Artefatos sim; coleta real não. |
 | Diagramas/documentação final | Parcial | Não aplicável | Faltam artefatos formais da fase 3. |
 | Vídeo/PDF/portal | **Não** | Não aplicável | Depende de concluir lacunas técnicas. |
@@ -145,22 +145,17 @@ Ressalvas:
 
 ### P0 — corrigir antes de declarar pronto para vídeo
 
-1. **Corrigir tracking sem token para resposta 4xx consistente** e adicionar teste de regressão.
-2. **Decidir/ajustar HPA e capacidade**:
-   - o HPA funcionou, mas escala para 4 não tinha capacidade de memória nos 2 nodes;
-   - decidir entre reduzir max/ajustar requests, instalar autoscaler/Karpenter ou aceitar limitação documentada;
-   - produzir validação de carga controlada.
-3. **Finalizar evidências versionáveis da homologação**; a reconciliação inicial de `tasks.md`/READMEs já foi preparada localmente sem marcar além do comprovado, mas ainda precisa ser revisada, commitada e complementada com evidências finais.
-4. **Commit/PR das mudanças locais** nos quatro repos, preservando guardrails e separação de escopo.
+1. **Validar HPA/capacidade no EKS real** após deploy da decisão já versionada: envelope 2–3, rollout sem surge e carga controlada; decidir separadamente se Karpenter/cluster-autoscaler serão implementados.
+2. **Finalizar evidências versionáveis da homologação** com revisão editorial dos documentos antigos que ainda mencionam working tree/PRs já resolvidos.
+3. **Concluir os PRs/documentação operacional abertos** nos quatro repos, preservando guardrails e separação de escopo.
 
 ### P1 — bloqueadores centrais do enunciado
 
-5. **Implementar notificações serverless**:
-   - fila/barramento + DLQ;
-   - function consumidora;
-   - serviço gerenciado de email;
-   - publicação de eventos pela aplicação/outbox;
-   - testes e validação E2E.
+5. **Concluir e validar notificações serverless**:
+   - revisar/mergear os três PRs de implementação;
+   - aplicar infraestrutura opt-in somente após checkpoint;
+   - verificar identidades SES sandbox;
+   - executar validação E2E e cenário DLQ em homologação.
 6. **Implementar CD real por ambiente nos quatro repos**:
    - plan em PR;
    - deploy homologação em `develop`;

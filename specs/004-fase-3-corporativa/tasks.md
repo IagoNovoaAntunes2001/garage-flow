@@ -123,13 +123,13 @@
 
 **Teste independente**: mudança de status de OS em homologação gera evento consumido pela function e email enviado via serviço gerenciado, sem depender de SMTP embutido na aplicação; falha no envio não perde o evento.
 
-- [ ] T075 [US1] Desenhar fluxo de notificações serverless em `garage-flow:docs/architecture/rfc/` e `garage-flow-auth-lambda:docs/notifications-design.md`: outbox da aplicação → publicação em fila/barramento (ex.: SNS/SQS ou EventBridge) → function consumidora → envio via serviço de email gerenciado (ex.: SES), com DLQ e retries.
-- [ ] T076 [US1] Provisionar fila/barramento, DLQ, permissões mínimas e serviço de email no Terraform do repositório de functions ou de plataforma, conforme contratos de T007.
-- [ ] T077 [P] [US1] Criar testes da function de notificações em `garage-flow-auth-lambda:tests/` cobrindo payload válido, payload malformado, template de email, idempotência e falha com reprocessamento.
-- [ ] T078 [US1] Implementar function de notificações em `garage-flow-auth-lambda:src/` até os testes passarem, sem dados pessoais desnecessários em logs.
-- [ ] T079 [US1] Adaptar a aplicação em `garage-flow:src/main/kotlin/` para publicar eventos de mudança de status na fila/barramento, mantendo o outbox como fonte de confiabilidade durante a transição; remover/aposentar envio SMTP direto somente após validação.
+- [x] T075 [US1] Desenhar fluxo de notificações serverless em `garage-flow:docs/architecture/rfc/` e `garage-flow-auth-lambda:docs/notifications-design.md`: outbox da aplicação → publicação em fila/barramento (ex.: SNS/SQS ou EventBridge) → function consumidora → envio via serviço de email gerenciado (ex.: SES), com DLQ e retries.
+- [x] T076 [US1] Provisionar fila/barramento, DLQ, permissões mínimas e serviço de email no Terraform do repositório de functions ou de plataforma, conforme contratos de T007.
+- [x] T077 [P] [US1] Criar testes da function de notificações em `garage-flow-auth-lambda:tests/` cobrindo payload válido, payload malformado, template de email, idempotência e falha com reprocessamento.
+- [x] T078 [US1] Implementar function de notificações em `garage-flow-auth-lambda:src/` até os testes passarem, sem dados pessoais desnecessários em logs.
+- [x] T079 [US1] Adaptar a aplicação em `garage-flow:src/main/kotlin/` para publicar eventos de mudança de status na fila/barramento, mantendo o outbox como fonte de confiabilidade durante a transição; remover/aposentar envio SMTP direto somente após validação.
 - [ ] T080 [US1] Validar end-to-end em homologação: mudança de status → evento → function → email recebido em caixa de teste, incluindo cenário de falha/DLQ.
-- [ ] T081 [US1] Documentar rollback, compatibilidade com `status_notifications` existentes e operação/custos em `garage-flow-auth-lambda:README.md` e `garage-flow:docs/operations/notifications.md`.
+- [x] T081 [US1] Documentar rollback, compatibilidade com `status_notifications` existentes e operação/custos em `garage-flow-auth-lambda:README.md` e `garage-flow:docs/operations/notifications.md`.
 
 ## Dependências críticas
 

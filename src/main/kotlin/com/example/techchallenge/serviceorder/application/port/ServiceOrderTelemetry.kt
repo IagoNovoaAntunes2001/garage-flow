@@ -48,6 +48,7 @@ enum class ExternalDecisionResult(val tag: String) {
 enum class ErrorCategory(val tag: String) {
     RECIPIENT_MISSING("recipient_missing"),
     DELIVERY_FAILED("delivery_failed"),
+    PUBLICATION_FAILED("publication_failed"),
     LEASE_EXPIRED("lease_expired"),
     VALIDATION_FAILED("validation_failed"),
     CONFLICT("conflict"),
