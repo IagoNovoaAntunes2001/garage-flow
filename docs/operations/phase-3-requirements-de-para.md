@@ -136,7 +136,7 @@ Ressalvas:
 | Lambda auth + authorizer + testes | Sim | Sim | Working tree pode estar parcialmente sincronizada; precisa revisão de diffs e PR. |
 | CI de validação | Sim | Não aplicável | Existe nos quatro repos. |
 | CD automático homolog/prod | **Não** | **Não** | Bloqueador. |
-| Notificações serverless | **Não** | **Não** | Bloqueador funcional. |
+| Notificações serverless | Parcial | **Não** | Código/Terraform em PRs de revisão; continua bloqueador até merge, apply/deploy e validação E2E. |
 | Datadog em EKS/AWS | Parcial | **Não** | Artefatos sim; coleta real não. |
 | Diagramas/documentação final | Parcial | Não aplicável | Faltam artefatos formais da fase 3. |
 | Vídeo/PDF/portal | **Não** | Não aplicável | Depende de concluir lacunas técnicas. |
@@ -145,22 +145,17 @@ Ressalvas:
 
 ### P0 — corrigir antes de declarar pronto para vídeo
 
-1. **Corrigir tracking sem token para resposta 4xx consistente** e adicionar teste de regressão.
-2. **Decidir/ajustar HPA e capacidade**:
-   - o HPA funcionou, mas escala para 4 não tinha capacidade de memória nos 2 nodes;
-   - decidir entre reduzir max/ajustar requests, instalar autoscaler/Karpenter ou aceitar limitação documentada;
-   - produzir validação de carga controlada.
-3. **Finalizar evidências versionáveis da homologação**; a reconciliação inicial de `tasks.md`/READMEs já foi preparada localmente sem marcar além do comprovado, mas ainda precisa ser revisada, commitada e complementada com evidências finais.
-4. **Commit/PR das mudanças locais** nos quatro repos, preservando guardrails e separação de escopo.
+1. **Validar HPA/capacidade no EKS real** após deploy da decisão já versionada: envelope 2–3, rollout sem surge e carga controlada; decidir separadamente se Karpenter/cluster-autoscaler serão implementados.
+2. **Finalizar evidências versionáveis da homologação** com revisão editorial dos documentos antigos que ainda mencionam working tree/PRs já resolvidos.
+3. **Concluir os PRs/documentação operacional abertos** nos quatro repos, preservando guardrails e separação de escopo.
 
 ### P1 — bloqueadores centrais do enunciado
 
-5. **Implementar notificações serverless**:
-   - fila/barramento + DLQ;
-   - function consumidora;
-   - serviço gerenciado de email;
-   - publicação de eventos pela aplicação/outbox;
-   - testes e validação E2E.
+5. **Concluir e validar notificações serverless**:
+   - revisar/mergear os três PRs de implementação;
+   - aplicar infraestrutura opt-in somente após checkpoint;
+   - verificar identidades SES sandbox;
+   - executar validação E2E e cenário DLQ em homologação.
 6. **Implementar CD real por ambiente nos quatro repos**:
    - plan em PR;
    - deploy homologação em `develop`;
