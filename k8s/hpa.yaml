@@ -14,7 +14,14 @@ spec:
     kind: Deployment
     name: garage-flow
   minReplicas: 2
-  maxReplicas: 4
+  maxReplicas: 3
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 120
+      policies:
+        - type: Pods
+          value: 1
+          periodSeconds: 60
   metrics:
     - type: Resource
       resource:

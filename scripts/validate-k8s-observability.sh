@@ -69,7 +69,7 @@ check(not re.search(r"(?i)\blatest\b", values), "k8s/datadog/values.yaml não po
 for key, expected in {
     "tags.datadoghq.com/env": "homologacao",
     "tags.datadoghq.com/service": "garage-flow",
-    "tags.datadoghq.com/version": "dev",
+    "tags.datadoghq.com/version": "replace-with-image-tag",
 }.items():
     pattern = rf"^\s*{re.escape(key)}:\s*\"?{re.escape(expected)}\"?\s*$"
     check(re.search(pattern, deployment, re.MULTILINE), f"label unificada ausente ou incorreta: {key}")
@@ -83,7 +83,7 @@ for object_name, manifest in {
     for key, expected in {
         "tags.datadoghq.com/env": "homologacao",
         "tags.datadoghq.com/service": "garage-flow",
-        "tags.datadoghq.com/version": "dev",
+        "tags.datadoghq.com/version": "replace-with-image-tag",
     }.items():
         pattern = rf"^\s*{re.escape(key)}:\s*\"?{re.escape(expected)}\"?\s*$"
         check(re.search(pattern, object_header, re.MULTILINE),
@@ -150,7 +150,7 @@ check(log_entry.get("tags") == ["project:garage-flow"],
 
 for name, expected in {
     "APP_ENV": "homologacao",
-    "APP_VERSION": "dev",
+    "APP_VERSION": "replace-with-image-tag",
     "DD_LOGS_INJECTION": "true",
     "DD_TRACE_REQUEST_HEADER_TAGS": "x-correlation-id:correlation_id",
     "DD_TRACE_RESPONSE_HEADER_TAGS": "x-correlation-id:correlation_id",
