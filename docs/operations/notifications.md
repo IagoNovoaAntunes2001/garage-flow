@@ -6,6 +6,8 @@
 
 A mudança de status continua gravando `status_notifications` na mesma transação da ordem. Com `NOTIFICATION_TRANSPORT=sqs`, o worker publica o evento na fila FIFO e marca a linha como `PUBLISHED`; com `smtp`, o worker legado mantém o terminal `SENT`. `PUBLISHED` significa aceite durável pela fila, não entrega comprovada do e-mail.
 
+Compatibilidade de linhas existentes: linhas `PENDING` são elegíveis para o transporte escolhido na ativação. Linhas `SENT`/`FAILED` não são reprocessadas automaticamente. Linhas `PROCESSING` herdadas do worker SMTP devem ser inspecionadas/drenadas antes da troca de transporte; não assumir que serão migradas automaticamente para publicação SQS.
+
 O contrato, idempotência, DLQ e rollback da function estão detalhados em `garage-flow-auth-lambda:docs/notifications-design.md` e na decisão proposta em `docs/architecture/rfc/006-notificacoes-serverless.md`.
 
 ## Configuração da aplicação
