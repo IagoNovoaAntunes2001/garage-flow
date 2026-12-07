@@ -1,6 +1,6 @@
 # ADR-007: Cluster Autoscaler para capacidade elástica controlada da homologação
 
-**Status**: aceito
+**Status**: aceito e validado em homologação
 **Data**: 2026-12-07
 **Contexto relacionado**: ADR-003, T035, T047 e T062 da spec 004, FR-012, `docs/architecture/hpa-load-validation.md`, `garage-flow-infra-kubernetes:docs/cluster-autoscaler.md`
 
@@ -55,7 +55,7 @@ Esta ADR substitui a ADR-003 na parte que aceitava a ausência de elasticidade d
 **Neutras/operacionais**:
 
 - o apply Terraform, a concessão incremental de permissões da role deployer, a instalação Helm e a repetição da carga exigem checkpoints separados;
-- enquanto a validação no cluster real não for repetida, T035/T047 e FR-012 continuam parciais;
+- a validação controlada no cluster real foi repetida e aprovada em 2026-12-07; T047 e FR-012 passam a ser tratados como atendidos em homologação, enquanto T035 permanece parcial apenas pelos demais escopos de extração/hardening/runners/CI;
 - produção não foi deployada e não herda automaticamente esta decisão;
 - o desenho não autoriza aumento de `max` acima de 3 nem uso de Spot, Karpenter ou nodes maiores.
 
@@ -66,3 +66,7 @@ Esta ADR substitui a ADR-003 na parte que aceitava a ausência de elasticidade d
 - Runbook/custos/critérios: `garage-flow-infra-kubernetes:docs/cluster-autoscaler.md`.
 - Permissões incrementais planejadas da role deployer: `garage-flow-infra-kubernetes:bootstrap/deploy-access/policies/platform-cluster-autoscaler-w3.json.tpl`, intencionalmente create/update/read; rollback/delete exige revisão separada.
 - Evidência da reprovação anterior: `docs/architecture/hpa-load-validation.md`.
+
+## Resultado da validação operacional
+
+Em 2026-12-07, após concessão W3, apply Terraform controlado e instalação Helm, a validação de carga demonstrou o fluxo completo: HPA `2→3` por CPU sustentada, réplica inicialmente `Pending` por memória, Cluster Autoscaler alterando o ASG de 2 para 3 às 17:10:07Z, terceiro node `Ready`, terceira réplica `1/1` sem intervenção manual, retorno do HPA para 2 réplicas e remoção automática do node extra. O estado final foi aplicação `2/2`, 2 nodes `Ready` e ASG `desired=2`, sem OOMKill, cadeia de restarts ou erros de autorização. Evidência sanitizada: `docs/architecture/hpa-load-validation.md` e `garage-flow-infra-kubernetes:docs/cluster-autoscaler.md`.

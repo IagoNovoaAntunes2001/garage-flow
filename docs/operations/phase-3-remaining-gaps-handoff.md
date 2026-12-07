@@ -36,22 +36,18 @@ Critério de saída: `develop` verde e um único handoff operacional atual.
 
 ## Prioridade 1 — aplicar e validar capacidade com Cluster Autoscaler
 
-Status 2026-12-07: a validação controlada reprovou o envelope 2–3 na capacidade fixa anterior porque a terceira réplica ficou `Pending` por memória. A análise de custos/opções foi concluída e a **ADR-007 escolheu Cluster Autoscaler sobre o managed node group existente**, preservando `min=2 desired=2 max=3` e o HPA 2–3.
+Status 2026-12-07: **concluído em homologação**. A validação inicial reprovou a capacidade fixa; a ADR-007 escolheu Cluster Autoscaler; a implementação foi aplicada/instalada e a validação controlada final foi aprovada.
 
-A implementação está versionada em `garage-flow-infra-kubernetes`, mas **não foi aplicada nem instalada**:
+Evidência resumida:
 
-- Terraform/IAM/Pod Identity: `terraform/cluster-autoscaler.tf`;
-- Helm values: `kubernetes/cluster-autoscaler/values.yaml`;
-- runbook/custos/critérios: `docs/cluster-autoscaler.md`;
-- permissões incrementais da role deployer: `bootstrap/deploy-access/policies/platform-cluster-autoscaler-w3.json.tpl`.
+- W3 apply: `2 added, 0 changed, 0 destroyed`; plataforma: `3 added, 0 changed, 0 destroyed`;
+- Helm release `cluster-autoscaler` revisão 1 em `kube-system`, chart `9.61.0`, imagem `v1.37.0`, Deployment `1/1`;
+- sob carga controlada, HPA escalou `2→3` por CPU e a terceira réplica ficou inicialmente `Pending` por memória;
+- Cluster Autoscaler alterou o ASG de 2 para 3 às 17:10:07Z, sem intervenção manual;
+- o terceiro node ficou `Ready` e a terceira réplica ficou `1/1 Running`, sem OOMKill/restarts;
+- após remover a carga, HPA retornou para 2 e o node extra foi removido automaticamente; estado final `2/2`, 2 nodes `Ready`, ASG `desired=2`.
 
-Próximos checkpoints obrigatórios, sem improvisar aumento manual de nodes:
-
-1. revisar/aprovar a concessão incremental W3 da role deployer;
-2. revisar plano Terraform do autoscaler com `add/change/destroy` antes de qualquer apply;
-3. instalar o controller Helm somente após apply e conferência de versões;
-4. validar logs/descoberta e estado basal de 2 nodes;
-5. autorizar explicitamente nova carga controlada e observar scale-up de node, terceira réplica `Ready`, scale-down e retorno a 2 nodes.
+Documentos de evidência: `docs/architecture/hpa-load-validation.md`, ADR-007 e `garage-flow-infra-kubernetes:docs/cluster-autoscaler.md`. A próxima prioridade operacional passa a ser Datadog/observabilidade ou CI/CD, conforme decisão de escopo/prazo.
 
 ## Prioridade 2 — Datadog/observabilidade real no EKS
 
@@ -116,11 +112,10 @@ Antes de produção:
 ## Decisões pendentes para o usuário
 
 1. Manter ou fechar/substituir PR #44.
-2. Autorizar validação de carga HPA.
-3. Informar se Datadog será usado de fato e fornecer/meios de secret sem expor valor.
-4. Definir prioridade entre CI/CD e Datadog caso o prazo esteja curto.
-5. Definir domínio/remetente de produção e estratégia SES.
-6. Decidir se as 5 mensagens inválidas da DLQ serão preservadas até expiração ou removidas posteriormente.
+2. Informar se Datadog será usado de fato e fornecer/meios de secret sem expor valor.
+3. Definir prioridade entre CI/CD e Datadog caso o prazo esteja curto.
+4. Definir domínio/remetente de produção e estratégia SES.
+5. Decidir se as 5 mensagens inválidas da DLQ serão preservadas até expiração ou removidas posteriormente.
 
 ## Critério de conclusão da fase
 

@@ -81,7 +81,7 @@ Para a decisão de capacidade da ADR-007, foram consultados Cost Explorer e Pric
 | FR-009 | README completo por repositório | **Parcial** | `README.md` nos quatro repos | READMEs existem e foram reconciliados localmente com a homologação executada; ainda faltam diagramas específicos, instruções finais, links de API/operação e revisão editorial final. README da aplicação é amplo, mas ainda carrega conteúdo de fases anteriores/monorepo. |
 | FR-010 | Dockerfile quando aplicável | **Atendido H** | `garage-flow/Dockerfile` | Dockerfile final usa build x86_64, runtime Alpine pinado por digest, usuário não-root 10001, CA RDS e `apk upgrade`. Imagem final teve scan ECR 0 findings. Infra repos não exigem Dockerfile; Lambda é zip Python. |
 | FR-011 | Banco de dados gerenciado | **Atendido H** | `garage-flow-infra-database/terraform/database.tf`; `garage-flow-infra-database/docs/database-bootstrap.md` | RDS PostgreSQL 16 privado, `rds.force_ssl=1`, storage criptografado, deletion protection, backups e secrets criados. Bancos lógicos homologação/produção, roles app/readonly/migrate e grants mínimos aplicados. |
-| FR-012 | Cluster Kubernetes com escalabilidade | **Parcial — implementação pendente** | `garage-flow-infra-kubernetes/terraform/platform.tf`; `garage-flow-infra-kubernetes/terraform/cluster-autoscaler.tf`; `garage-flow/k8s/deployment.yaml`, `service.yaml`, `hpa.yaml`; `garage-flow/docs/architecture/hpa-load-validation.md`; ADR-007 | Validação controlada executada em 2026-12-07: o HPA escalou 2→3 por CPU sustentada e retornou 3→2 após a remoção da carga, sem OOMKill/restarts; porém a terceira réplica permaneceu `Pending` por memória insuficiente nos dois nodes fixos. A ADR-007 escolheu Cluster Autoscaler no managed node group existente; implementação versionada, mas ainda não aplicada/instalada nem revalidada sob carga. |
+| FR-012 | Cluster Kubernetes com escalabilidade | **Atendido H** | `garage-flow-infra-kubernetes/terraform/platform.tf`; `garage-flow-infra-kubernetes/terraform/cluster-autoscaler.tf`; `garage-flow/k8s/deployment.yaml`, `service.yaml`, `hpa.yaml`; `garage-flow/docs/architecture/hpa-load-validation.md`; ADR-007 | Validação final em 2026-12-07 aprovada: HPA escalou 2→3 por CPU sustentada; a terceira réplica ficou `Pending` apenas até o Cluster Autoscaler criar o terceiro node; a réplica ficou Ready sem intervenção manual; após remover a carga, HPA retornou 3→2 e o node extra foi removido, finalizando em aplicação 2/2 e 2 nodes. Sem OOMKill/restarts ou erros de autorização. |
 | FR-013 | Terraform para provisionamento | **Atendido H** | `garage-flow-infra-kubernetes/terraform/`; `garage-flow-infra-database/terraform/`; `garage-flow-auth-lambda/infra/` | Infra real provisionada por Terraform em states separados. Applies foram manuais/checkpointados, não pipeline. |
 | FR-014 | Preservar dados e evitar recriação indevida | **Parcial** | guardrails em Terraform, `prevent_destroy`, deletion protection e docs de rollback/bootstrap | A estratégia é greenfield porque a infra antiga já havia sido removida. Applies recentes não destruíram recursos e plataforma final ficou sem changes. Backup/restore real ainda não foi ensaiado; retenção foi reduzida temporariamente para 1 dia por restrição do plano FREE. |
 | FR-015 | Integrar Datadog ou equivalente | **Parcial** | `garage-flow/observability/datadog/`; anotações em `k8s/deployment.yaml`; spec 003 | Dashboards/monitores estão codificados e instrumentação existe, mas não há Datadog Agent/admission controller no EKS real. Não há coleta/traces do workload AWS atual. |
@@ -152,9 +152,8 @@ Ressalvas:
 
 ### P0 — corrigir antes de declarar pronto para vídeo
 
-1. **Aplicar/instalar e validar a capacidade decidida na ADR-007** no EKS real: Cluster Autoscaler no managed node group existente, envelope HPA 2–3, rollout sem surge e nova carga controlada somente após checkpoints.
-2. **Finalizar evidências versionáveis da homologação** com revisão editorial dos documentos antigos que ainda mencionam working tree/PRs já resolvidos.
-3. **Concluir os PRs/documentação operacional abertos** nos quatro repos, preservando guardrails e separação de escopo.
+1. **Finalizar evidências versionáveis da homologação** com revisão editorial dos documentos antigos que ainda mencionam working tree/PRs já resolvidos. A capacidade da ADR-007 já foi aplicada/instalada/validada em 2026-12-07 e não é mais lacuna.
+2. **Concluir os PRs/documentação operacional abertos** nos quatro repos, preservando guardrails e separação de escopo.
 
 ### P1 — bloqueadores centrais do enunciado
 
@@ -200,7 +199,7 @@ Sequência recomendada:
 1. **Somente leitura/reconciliação**: confirmar diffs locais e decidir o que será commitado em cada repo.
 2. **Checkpoint GitHub**: commits/PRs pequenos por escopo; nada de push direto em `main`/`develop`.
 3. **Checkpoint código**: correção do tracking 4xx + testes.
-4. **Checkpoint HPA/capacidade**: decisão documentada antes de alterar manifestos/cluster.
+4. **HPA/capacidade concluído em homologação**: ADR-007 implementada e validada; futuras mudanças de envelope/runners exigem nova decisão documentada.
 5. **Checkpoint notificações**: desenho e IAM/Terraform antes de criar fila/DLQ/function/SES.
 6. **Checkpoint CI/CD**: primeiro permissões/OIDC/environments, depois pipelines; validar com mudança reversível.
 7. **Checkpoint Datadog**: agente/configuração/custos antes de instalar.
