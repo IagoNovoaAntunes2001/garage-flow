@@ -294,14 +294,14 @@ class ServiceOrderLifecycleIntegrationTest : PostgreSqlIntegrationTest() {
         every { sqs.sendMessage(capture(requestSlot)) } returns SendMessageResponse.builder().messageId("sqs-message-id").build()
         val worker = StatusNotificationSqsPublisherWorker(
             jdbcTemplate, TransactionTemplate(transactionManager), sqs,
-            mockk(relaxed = true), "https://sqs.us-east-2.amazonaws.com/123456789012/garage-flow-homologacao-status-notifications.fifo",
+            mockk(relaxed = true), "https://sqs.us-east-2.amazonaws.com/000000000000/garage-flow-homologacao-status-notifications.fifo",
         )
 
         worker.publishNext()
 
         val request = requestSlot.captured
         org.junit.jupiter.api.Assertions.assertEquals(
-            "https://sqs.us-east-2.amazonaws.com/123456789012/garage-flow-homologacao-status-notifications.fifo", request.queueUrl(),
+            "https://sqs.us-east-2.amazonaws.com/000000000000/garage-flow-homologacao-status-notifications.fifo", request.queueUrl(),
         )
         org.junit.jupiter.api.Assertions.assertEquals(orderId, request.messageGroupId())
         org.junit.jupiter.api.Assertions.assertEquals(notificationId.toString(), request.messageDeduplicationId())
@@ -334,7 +334,7 @@ class ServiceOrderLifecycleIntegrationTest : PostgreSqlIntegrationTest() {
             SendMessageResponse.builder().messageId("sqs-message-id").build()
         val worker = StatusNotificationSqsPublisherWorker(
             jdbcTemplate, TransactionTemplate(transactionManager), sqs,
-            mockk(relaxed = true), "https://sqs.us-east-2.amazonaws.com/123456789012/queue.fifo",
+            mockk(relaxed = true), "https://sqs.us-east-2.amazonaws.com/000000000000/queue.fifo",
         )
 
         worker.publishNext()
