@@ -1,6 +1,6 @@
 # Operação de notificações serverless
 
-**Status:** código em revisão; não aplicado nem habilitado em homologação.
+**Status:** validado end-to-end em homologação em 2026-12-07; operação ativa de forma controlada.
 
 ## Arquitetura e compatibilidade
 
@@ -31,6 +31,19 @@ Variáveis relevantes:
 6. Verificar remetente e destinatário sintético/controlado no SES sandbox.
 7. Renderizar manifests com a URL real, aplicar rollout aprovado e somente então ligar `NOTIFICATIONS_ENABLED`.
 8. Executar uma mudança de status sintética e observar outbox, fila, logs da function, SES e DLQ.
+
+## Evidência de validação em homologação — 2026-12-07
+
+Validação executada com dados sintéticos e caixa controlada aprovada:
+
+- migration V4 aplicada pela role de migração, que teve a senha desativada novamente depois do uso;
+- endpoint interface privado para SQS criado (`3 add, 0 change, 0 destroy`) e DNS privado comprovado dentro dos pods;
+- NetworkPolicy ajustada para HTTPS privado e para o endpoint local de credenciais do EKS Pod Identity;
+- 7/7 linhas elegíveis do outbox ficaram `PUBLISHED` com `queue_message_id` após a ativação;
+- os eventos `RECEIVED` e `IN_DIAGNOSIS` da ordem sintética foram consumidos na ordem esperada e registrados como `SENT` na tabela DynamoDB de idempotência;
+- a caixa controlada recebeu o e-mail `IN_DIAGNOSIS`; o Gmail classificou como spam porque remetente `@gmail.com` via SES não tem alinhamento SPF/DKIM do domínio Gmail — isso é limitação de entrega/caixa de teste, não falha SES;
+- cinco eventos antigos com destinatários `example.invalid` exerceram retry real; pelo menos dois chegaram à DLQ FIFO após esgotar `maxReceiveCount=5`, validando redrive;
+- logs da aplicação e da function não continham recipient, corpo, documento/CPF, JWT nem credenciais nos trechos auditados.
 
 ## Falhas e DLQ
 
