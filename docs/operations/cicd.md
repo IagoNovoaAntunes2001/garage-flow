@@ -46,3 +46,12 @@ Segredos nunca entram em variaveis: continuam em Secrets Manager via CSI.
 - `workflow_run` executa o `cd.yml` da branch padrao do repositorio.
 - Manifests de producao (namespace/segredos) ainda nao existem; o deploy `producao` esta apenas parametrizado.
 - Os jobs `karpenter`/`database`/`deploy` via CodeBuild foram removidos do `ci.yml` (substituidos); `infra/` legado sai em T038.
+
+## Estado de ativação — 2026-12-08
+
+Conta do projeto confirmada: `192813646576` (EKS `garage-flow-shared`, RDS `garage-flow-shared-postgres`, bucket de state `garage-flow-tfstate-65bffaaaac8a-us-east-2`).
+
+- Provider OIDC do GitHub já existia na conta (singleton); foi reutilizado, `bootstrap/github-oidc` não foi aplicado.
+- `bootstrap/deploy-access` aplicado com 0 add / 3 change / 0 destroy: trust `AssumeRoleWithWebIdentity` com subjects exatos `environment:homologacao` nas roles `platform`, `database` e `auth-homologacao`. Plan seguinte: sem diferenças. Produção não foi habilitada.
+- Environments `homologacao` e `producao` (revisor obrigatório) criados nos quatro repositórios; variáveis não sensíveis de homologação definidas.
+- **Pendentes** (por isso `AWS_CICD_ENABLED` continua desligado): role de plan somente leitura (`AWS_PLAN_ROLE_ARN`), `TF_VARS_CONTENT` por repositório, access entry/RBAC da role no EKS para o deploy da aplicação, e T044.
