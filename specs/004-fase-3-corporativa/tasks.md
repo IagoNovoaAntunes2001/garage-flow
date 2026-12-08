@@ -107,12 +107,12 @@
 - [x] T061 [P] [US5] Criar RFCs relevantes em `garage-flow:docs/architecture/rfc/`: nuvem, autenticação CPF/JWT, separação de repositórios, estratégia de ambientes e observabilidade/custos.
 - [x] T062 [P] [US5] Criar ADRs permanentes em `garage-flow:docs/architecture/adr/`: monólito modular, comunicação, HPA/Karpenter, autenticação customer/admin, separação monorepo→multi-repo com reprovisionamento greenfield e Datadog.
 - [x] T063 [US5] Criar justificativa formal do banco, modelo relacional, relacionamentos, ajustes da fase 3 e diagrama ER em `garage-flow:docs/database/relational-model.md` e `garage-flow:docs/database/er-diagram.md`.
-- [ ] T064 [P] [US5] Atualizar README completo da aplicação em `garage-flow:README.md` com propósito, tecnologias, execução local, deploy, diagrama e links Swagger/Postman.
-- [ ] T065 [P] [US5] Criar README final em `garage-flow-auth-lambda:README.md` com propósito, tecnologias, testes, empacotamento, deploy, diagrama e contrato do endpoint.
-- [ ] T066 [P] [US5] Criar README final em `garage-flow-infra-kubernetes:README.md` com arquitetura, dependências, ordem de apply, outputs, pipelines e custos.
-- [ ] T067 [P] [US5] Criar README final em `garage-flow-infra-database:README.md` com arquitetura, backup/restore, dependências, pipelines e guardrails.
-- [ ] T068 [US5] Atualizar OpenAPI/Postman/Insomnia da fase 3 em `garage-flow:docs/api/`, incluindo autenticação CPF e rotas protegidas.
-- [ ] T069 [US5] Criar roteiro do vídeo de até 15 minutos em `garage-flow:docs/submission/phase-3-video-script.md`, cobrindo exatamente autenticação, pipeline, deploy, APIs protegidas, dashboard, logs e traces.
+- [x] T064 [P] [US5] Atualizar README completo da aplicação em `garage-flow:README.md` com propósito, tecnologias, execução local, deploy, diagrama e links Swagger/Postman.
+- [x] T065 [P] [US5] Criar README final em `garage-flow-auth-lambda:README.md` com propósito, tecnologias, testes, empacotamento, deploy, diagrama e contrato do endpoint.
+- [x] T066 [P] [US5] Criar README final em `garage-flow-infra-kubernetes:README.md` com arquitetura, dependências, ordem de apply, outputs, pipelines e custos.
+- [x] T067 [P] [US5] Criar README final em `garage-flow-infra-database:README.md` com arquitetura, backup/restore, dependências, pipelines e guardrails.
+- [x] T068 [US5] Atualizar OpenAPI/Postman/Insomnia da fase 3 em `garage-flow:docs/api/`, incluindo autenticação CPF e rotas protegidas.
+- [x] T069 [US5] Criar roteiro do vídeo de até 15 minutos em `garage-flow:docs/submission/phase-3-video-script.md`, cobrindo exatamente autenticação, pipeline, deploy, APIs protegidas, dashboard, logs e traces.
 - [ ] T070 [US5] Gravar, revisar e publicar vídeo no YouTube/Vimeo como público ou não listado; registrar link e evidências em `garage-flow:docs/submission/`.
 - [ ] T071 [US5] Revisar os quatro repositórios contra checklist do enunciado: código, CI/CD, README, Dockerfile quando aplicável, deploy ativo, Swagger/Postman e diagramas.
 - [ ] T072 [US5] Confirmar novamente presença de `soat-architecture` nos quatro repositórios e registrar evidência final.
