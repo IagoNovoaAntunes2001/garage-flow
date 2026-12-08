@@ -151,7 +151,7 @@ requires an explicit operational checkpoint.
 [Architecture and deployment flow](docs/architecture/phase-2-proposed.md) describe the modular application,
 API Gateway, Lambda authorizer, EKS, RDS, and GitHub Actions runners designed for AWS and validated in
 Phase 2. The original AWS resources are not currently active. The
-[Terraform instructions](infra/README.md) cover provisioning and the guarded database delivery workflow;
+[Infrastructure transition notes](infra/README.md) point to the extracted Terraform repositories;
 [Kubernetes manifests](k8s/) include the application and HPA. The [Karpenter guide](docs/architecture/phase-2-karpenter.md)
 records a successful node scale-up and consolidation test. Application credentials are read directly from
 AWS Secrets Manager through EKS Pod Identity and the Secrets Store CSI Driver; GitHub does not hold their
