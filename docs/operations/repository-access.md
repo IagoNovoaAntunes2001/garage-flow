@@ -44,3 +44,7 @@ Em 2026-12-04, convites foram enviados para `soat-architecture` nos quatro repos
 - Não foi feito teste destrutivo/controlado de push direto. A evidência atual é a configuração efetiva retornada pela API e os checks observados nos PRs. T043 permanece aberta até validação end-to-end explicitamente autorizada e segura.
 - Environments GitHub, variables e secrets ainda não foram configurados; eles exigem checkpoint separado e documentação somente de nomes.
 - A convenção final de owner/cost-center da T013 ainda não foi fechada.
+
+## Reconfirmação 2026-12-08
+
+`gh api repos/IagoNovoaAntunes2001/<repo>/collaborators/soat-architecture/permission` retornou `write` em garage-flow, garage-flow-auth-lambda, garage-flow-infra-database e garage-flow-infra-kubernetes. Os quatro repositórios aparecem como públicos (`private=false`) na API.

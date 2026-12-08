@@ -27,7 +27,7 @@
 
 - [x] T009 Após autorização, criar os repositórios `garage-flow-auth-lambda`, `garage-flow-infra-kubernetes` e `garage-flow-infra-database` com branches `main` e `develop`.
 - [x] T010 CONCLUÍDO 2026-12-04: proteção de `main` e `develop` verificada nos quatro repositórios com PR obrigatório, checks `build`/`branch-policy`, `strict=true`, sem force push/deletion e enforce admins; evidência em `docs/operations/repository-access.md`.
-- [ ] T011 PARCIAL 2026-12-04: convites com permissão `push`/`write` foram enviados para `soat-architecture` nos quatro repositórios, mas ainda constam pendentes de aceite; confirmar colaborador antes de marcar como concluída. Evidência em `garage-flow:docs/operations/repository-access.md`.
+- [x] T011 CONCLUÍDO 2026-12-08: `soat-architecture` confirmado via API GitHub com permissão `write` nos quatro repositórios. Evidência em `garage-flow:docs/operations/repository-access.md`.
 - [x] T012 CONCLUÍDO 2026-12-04: skeletons de CI/CD criados e integrados nos três novos repositórios pela PR #1 de cada repo, com validações locais, Terraform fmt/validate/plan sem backend/credenciais e sem apply.
 - [x] T013 CONCLUÍDO 2026-12-04: convenção única definida em `docs/architecture/phase-3-tagging.md` com `project=garage-flow`, `env=homologacao|producao|shared`, `owner=garage-flow-team`, `cost-center=fiap-soat`, `service` e regras de nomes/states; defaults aplicados aos skeletons Terraform dos três novos repositórios.
 
@@ -64,7 +64,7 @@
 - [ ] T035 PARCIAL 2026-12-07: VPC/EKS/ECR, endpoint privado Secrets Manager, API/stage/NLB/VPC Link, rotas, Pod Identity e CSI foram extraídos/provisionados. A capacidade foi corrigida pela ADR-007 com Cluster Autoscaler aplicado/instalado e validação aprovada: HPA 2→3, node dinâmico 2→3, terceira réplica Ready sem intervenção, retorno a 2 réplicas/2 nodes. Permanecem pendentes somente os demais escopos de extração/hardening/runners/CI, não a elasticidade do cluster.
 - [x] T036 CONCLUÍDO 2026-12-06: plataforma provisionada no state greenfield `garage-flow-infra-kubernetes/shared/terraform.tfstate`; reconciliação posterior após W2 terminou em `No changes`.
 - [ ] T037 PARCIAL 2026-12-08: workflow/guardas escritos e desligados por variavel; ver `docs/operations/cicd.md`. [US2] Configurar pipeline CI/CD da infraestrutura Kubernetes com plan em PR, deploy automático de homologação na `develop` e produção na `main`.
-- [ ] T038 [US2] Reorganizar `garage-flow` removendo configuração Terraform extraída somente após validação dos states novos, mantendo notas de transição/reprovisionamento e links para os repos de infraestrutura.
+- [x] T038 CONCLUÍDO 2026-12-08: `infra/*.tf`, `infra/authorizer` e guards removidos; `infra/README.md` virou nota de transição com links; step de CI correspondente removido. [US2] Reorganizar `garage-flow` removendo configuração Terraform extraída somente após validação dos states novos, mantendo notas de transição/reprovisionamento e links para os repos de infraestrutura.
 - [ ] T039 PARCIAL 2026-12-08: workflow/guardas escritos e desligados por variavel; ver `docs/operations/cicd.md`. [US2] Ajustar pipeline da aplicação em `garage-flow:.github/workflows/ci.yml` para build/test/scan em PR e deploy automático de homologação na `develop` e produção na `main`.
 - [x] T040 CONCLUÍDO 2026-12-04: workflow `branch-policy` presente no repo principal e adicionado/integrado nos três novos repositórios pelas PRs #1, reforçando origem/destino de PRs e convenção GitFlow.
 - [ ] T041 PARCIAL 2026-12-04: nomes e responsaveis propostos em `docs/operations/phase-3-environment-contract.md`; environments/secrets/variaveis GitHub nao criados, dependem de checkpoint.
@@ -79,7 +79,7 @@
 - [x] T045 CONCLUÍDO 2026-12-06: desenho e conectividade Lambda→endpoint Secrets Manager/RDS privado foram comprovados; RDS exige TLS, aplicação/auth usam CA verificado e credencial readonly teve escrita negada em banco real.
 - [ ] T046 PARCIAL 2026-12-04: ADMIN/CUSTOMER explicitamente protegidos e login publico limitado no stage; tracking/aprovacao seguem token opaco na aplicacao, `$default` so e ativado na segunda passagem. Falta validacao de rate limit por IP/risco, CORS, gateway real e ambientes.
 - [x] T047 CONCLUÍDO 2026-12-07: envelope 2–3, rollout sem surge e critérios foram registrados e validados no EKS real. A primeira carga reprovou a capacidade fixa porque a terceira réplica ficou `Pending`; a ADR-007 corrigiu o desenho com Cluster Autoscaler. A repetição controlada foi aprovada: HPA escalou 2→3, o autoscaler provisionou o terceiro node automaticamente, a réplica ficou Ready sem intervenção, não houve OOMKill/restarts, o HPA retornou 3→2 e o node extra foi removido, terminando em aplicação 2/2 e 2 nodes. Evidência em `garage-flow:docs/architecture/hpa-load-validation.md` e `garage-flow-infra-kubernetes:docs/cluster-autoscaler.md`.
-- [ ] T048 [US3] Decidir e implementar isolamento homolog/prod compartilhado ou separado, registrando custo, riscos e justificativa em RFC/ADR.
+- [x] T048 CONCLUÍDO 2026-12-08: decisão registrada em `docs/architecture/adr/008-isolamento-homologacao-producao-compartilhado.md` (RFC-004). [US3] Decidir e implementar isolamento homolog/prod compartilhado ou separado, registrando custo, riscos e justificativa em RFC/ADR.
 - [ ] T049 [US3] Revisar backup/retenção/restauração do RDS e registrar procedimento de restore testado ou justificativa acadêmica em `garage-flow-infra-database:docs/backup-restore.md`.
 - [ ] T050 [US3] Revisar single points of failure conhecidos — NAT único, RDS Single-AZ e nós mínimos — e documentar aceite ou melhoria com custo.
 - [ ] T051 [US3] Executar validação final de `terraform plan` dos dois repositórios de infraestrutura mostrando ausência de destroy/recreate inesperado após a separação.
@@ -115,9 +115,9 @@
 - [x] T069 [US5] Criar roteiro do vídeo de até 15 minutos em `garage-flow:docs/submission/phase-3-video-script.md`, cobrindo exatamente autenticação, pipeline, deploy, APIs protegidas, dashboard, logs e traces.
 - [ ] T070 [US5] Gravar, revisar e publicar vídeo no YouTube/Vimeo como público ou não listado; registrar link e evidências em `garage-flow:docs/submission/`.
 - [ ] T071 [US5] Revisar os quatro repositórios contra checklist do enunciado: código, CI/CD, README, Dockerfile quando aplicável, deploy ativo, Swagger/Postman e diagramas.
-- [ ] T072 [US5] Confirmar novamente presença de `soat-architecture` nos quatro repositórios e registrar evidência final.
-- [ ] T073 [US5] Criar PDF único para o portal em `garage-flow:docs/submission/phase-3-submission.pdf` ou exportação equivalente, contendo links dos quatro repos, vídeo, documentação e confirmação de acesso.
-- [ ] T074 [US5] Executar retrospectiva/checagem final de custos AWS+Datadog e documentar o que permanece ativo, o que pode ser desligado e como reaprovisionar.
+- [x] T072 CONCLUÍDO 2026-12-08: `gh api .../collaborators/soat-architecture/permission` retornou `write` nos quatro repositórios. [US5] Confirmar novamente presença de `soat-architecture` nos quatro repositórios e registrar evidência final.
+- [ ] T073 PARCIAL 2026-12-08: PDF gerado com links, acesso e ambientes; falta o link do vídeo (T070). [US5] Criar PDF único para o portal em `garage-flow:docs/submission/phase-3-submission.pdf` ou exportação equivalente, contendo links dos quatro repos, vídeo, documentação e confirmação de acesso.
+- [ ] T074 PARCIAL 2026-12-08: retrospectiva escrita em `docs/operations/phase-3-cost-retrospective.md`; faltam valores reais de billing (seção 5). [US5] Executar retrospectiva/checagem final de custos AWS+Datadog e documentar o que permanece ativo, o que pode ser desligado e como reaprovisionar.
 
 ## Fase 4B — Notificações serverless (decisão confirmada em 2026-12-03)
 
