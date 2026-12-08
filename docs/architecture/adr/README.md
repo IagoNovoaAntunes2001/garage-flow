@@ -8,12 +8,12 @@ reescrevido: se a decisão mudar, um novo ADR o substitui e o antigo é marcado 
 
 | Nº previsto | Decisão | Origem |
 | --- | --- | --- |
-| 001 | Monólito modular como arquitetura da aplicação | constituição v3 + fase 2 |
-| 002 | Comunicação síncrona REST interna e eventos assíncronos para notificações | fases 2/3 |
+| 001 | Monólito modular como arquitetura da aplicação | [aceito](001-monolito-modular.md) |
+| 002 | Comunicação síncrona REST interna e eventos assíncronos para notificações | [aceito](002-comunicacao-rest-eventos.md) |
 | 003 | Escalabilidade por HPA com envelope de capacidade controlado na homologação e Karpenter opcional futuro | [substituído por ADR-007](003-hpa-capacidade-controlada-homologacao.md), fase 3, T035/T047 |
-| 004 | Autenticação administrativa por JWT HS256 e autenticação de cliente por CPF via function serverless | fase 3, RFC-002 |
+| 004 | Autenticação administrativa por JWT HS256 e autenticação de cliente por CPF via function serverless | [aceito](004-autenticacao-admin-customer.md), RFC-002 |
 | 005 | Separação de monorepo para quatro repositórios com reprovisionamento greenfield, sem duplicação de conteúdo nem de recursos entre states | [aceito](005-separacao-multirepo-greenfield.md), fase 3, RFC-003 |
-| 006 | Datadog como plataforma de observabilidade com guardrails de custo | fase 3, RFC-005 |
+| 006 | Datadog como plataforma de observabilidade com guardrails de custo | [aceito](006-datadog-observabilidade.md), RFC-005 |
 | 007 | Cluster Autoscaler para capacidade elástica controlada da homologação | [aceito e validado em homologação](007-cluster-autoscaler-capacidade-homologacao.md), fase 3, T035/T047/FR-012 |
 
 ADRs de decisões já tomadas na fase 2 devem ser redigidos retroativamente com a data original
