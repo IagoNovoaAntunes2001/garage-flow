@@ -47,10 +47,15 @@ Cada passo exige revisão do `plan` (sem destroy inesperado) e de custo.
 - O Cluster Autoscaler (ADR-007) deu elasticidade só enquanto há carga, sem pagar um terceiro node fixo.
 - Cardinalidade de métricas Datadog foi limitada por lista fechada e enums, evitando custo de métricas customizadas.
 
-## 5. Valores reais (preencher a partir do console)
+## 5. Valores reais (consultados em 2026-12-09)
+
+Conta compartilhada com outro projeto (`dossiverde`); os valores abaixo são da conta inteira, não só do Garage Flow.
 
 | Fonte | Período | Valor |
 | --- | --- | --- |
-| AWS Cost Explorer (mês corrente) | _pendente_ | _pendente_ |
-| AWS créditos restantes | _pendente_ | _pendente_ |
-| Datadog Plan & Usage | _pendente_ | _pendente_ |
+| AWS Cost Explorer, custo bruto (sem créditos) | 2026-12-01 a 2026-12-09 | US$ 34,65 |
+| AWS créditos aplicados | mesmo período | US$ -34,65 (custo líquido ≈ US$ 0) |
+| Principais serviços (bruto) | mesmo período | EKS 9,91; CloudTrail 5,49; EC2-Other (NAT) 5,25; EC2 compute 3,29; VPC 3,28; WAF 1,86; ELB 1,80; RDS 1,50 |
+| Datadog `estimated_usage` (organização inteira) | últimos 7 dias | hosts máx. 4; métricas customizadas máx. 407; logs 3.373 eventos; APM 715 MB ingeridos |
+
+CloudTrail e WAF pertencem ao outro projeto da conta. O Cost Explorer tem defasagem de até 24 h. O runner de deploy adicionado em 2026-12-09 (CodeBuild `BUILD_GENERAL1_SMALL`) cobra por minuto de build, dentro da franquia mensal; o bucket de bundles expira objetos em 7 dias.
