@@ -294,6 +294,10 @@ flowchart LR
 
 **APIs:** [OpenAPI](https://github.com/IagoNovoaAntunes2001/garage-flow/blob/main/docs/api/openapi.json) · [Postman](https://github.com/IagoNovoaAntunes2001/garage-flow/blob/main/docs/api/garage-flow.postman_collection.json) · [guia](https://github.com/IagoNovoaAntunes2001/garage-flow/blob/main/docs/api/README.md).
 
+### Vídeo de demonstração (fase 3)
+
+**[https://youtu.be/ekeHmbFtw4g](https://youtu.be/ekeHmbFtw4g)** — autenticação por CPF, pipeline CI/CD, deploy, APIs protegidas, dashboards, logs e traces.
+
 ### Deploys ativos (2026-12-09)
 
 - **Homologação:** API Gateway `https://r59jwsdf38.execute-api.us-east-2.amazonaws.com` (rotas protegidas retornam 401 sem token). Namespace `homologacao` no EKS `garage-flow-shared` (2 réplicas, HPA 2–3).
