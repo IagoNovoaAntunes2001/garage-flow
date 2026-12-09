@@ -64,12 +64,12 @@
 - [X] T027 Atualizar README e desenho de arquitetura, infraestrutura e deploy em `README.md` e `docs/architecture/`.
 - [X] T028 Atualizar collection e link das APIs em `README.md` e `specs/001-repair-shop-mvp/contracts/openapi.yaml`.
 - [X] T029 Preparar roteiro e evidências do vídeo de até 15 minutos em `docs/submission/`.
-- [ ] T030 Preparar PDF de submissão com repositório, arquitetura e vídeo em `docs/submission/` e confirmar compartilhamento com `soat-architecture`.
+- [x] T030 SUPERSEDIDA 2026-12-09 pelas T070/T073 da spec 004 (PDF da fase 3 em `docs/submission/phase-3-submission.pdf`). Preparar PDF de submissão com repositório, arquitetura e vídeo em `docs/submission/` e confirmar compartilhamento com `soat-architecture`.
 - [X] T031 Executar testes, cobertura, validações de segurança e cenários de `specs/002-evolucao-fase-2/quickstart.md` e registrar resultados em `docs/submission/`.
 - [X] T032 Resolver os dois achados críticos restantes do Spring MVC, avaliar migração compatível ou correção suportada e repetir varredura em `docs/security/phase-2-image-scan.md` antes de liberar deploy.
 - [X] T033 Provisionar e validar API Gateway, VPC Link e NLB interno definidos em `infra/gateway.tf`, incluindo conectividade e remoção segura.
 - [X] T034 Validar Lambda authorizer de `infra/authorizer/handler.py` no gateway com tokens válidos e inválidos, rotas de clientes e falhas de secrets.
-- [ ] T035 Verificar elegibilidade e créditos da conta AWS, estimar custos e documentar remoção e retenção dos recursos em `infra/README.md` antes de aplicar o plano.
+- [x] T035 SUPERSEDIDA 2026-12-09: custos e retenção documentados em `docs/operations/phase-3-cost-retrospective.md`; `infra/README.md` virou nota de transição após a extração. Verificar elegibilidade e créditos da conta AWS, estimar custos e documentar remoção e retenção dos recursos em `infra/README.md` antes de aplicar o plano.
 - [X] T036 Validar conexão GitHub App, permissões e filtros do runner temporário CodeBuild para GitHub Actions; substituir a dependência de OIDC no planejamento Terraform com identidade própria e registrar evidências.
 
 - [X] T037 Provisionar identidade Pod Identity, descoberta e runner dedicado do Karpenter com Terraform e plano revisado.
