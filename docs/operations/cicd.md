@@ -55,3 +55,13 @@ Conta do projeto confirmada: `192813646576` (EKS `garage-flow-shared`, RDS `gara
 - `bootstrap/deploy-access` aplicado com 0 add / 3 change / 0 destroy: trust `AssumeRoleWithWebIdentity` com subjects exatos `environment:homologacao` nas roles `platform`, `database` e `auth-homologacao`. Plan seguinte: sem diferenças. Produção não foi habilitada.
 - Environments `homologacao` e `producao` (revisor obrigatório) criados nos quatro repositórios; variáveis não sensíveis de homologação definidas.
 - **Pendentes** (por isso `AWS_CICD_ENABLED` continua desligado): role de plan somente leitura (`AWS_PLAN_ROLE_ARN`), `TF_VARS_CONTENT` por repositório, access entry/RBAC da role no EKS para o deploy da aplicação, e T044.
+
+### Atualização — 2026-12-08 (plan via OIDC ativo)
+
+- Os repositórios usam **subject OIDC imutável** (`repo:OWNER@id/REPO@id:environment:NAME`); os trusts foram reaplicados nesse formato (0 add / 4 change / 0 destroy) e a validação de `deploy-access` aceita `@id`.
+- Role `garage-flow-plan-readonly` criada (`ReadOnlyAccess` + leitura/lock dos três states), em `garage-flow-infra-kubernetes:bootstrap/deploy-access` (opt-in `enable_plan_role`).
+- `AWS_PLAN_ROLE_ARN` e `TF_VARS_CONTENT` (somente IDs/ARNs, sem segredos) definidos no environment `homologacao` dos três repos de infra; `AWS_CICD_ENABLED=true` nesses repos (**só plan**). `AWS_CICD_APPLY_ENABLED` segue **desligado**.
+- Lockfiles ganharam hashes `linux_amd64` (o plan usa `-lockfile=readonly`).
+- Resultado: job `plan` verde nos PRs dos três repos, sem `delete`/replace segundo `check_plan.py`.
+- Plans locais com o mesmo tfvars: database **No changes**; kubernetes 0/3/0 (apenas bump de build de add-ons EKS); auth-lambda 0/3/0 (hash do zip das três Lambdas).
+- Ainda pendentes: access entry/RBAC da role de deploy no EKS e variáveis do app (`garage-flow`: `AWS_CICD_ENABLED`), apply automático e T044.
