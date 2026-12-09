@@ -1,0 +1,12 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: garage-flow
+  namespace: homologacao
+  labels:
+    app: garage-flow
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: garage-flow

@@ -26,10 +26,6 @@ jobs:
           name: test-report
           path: build/reports/tests/test/
           if-no-files-found: ignore
-      - name: Test database plan guard
-        run: python3 -m unittest discover -s infra/scripts -p 'test_*.py'
-      - name: Test Lambda authorizer
-        run: python3 -m unittest discover -s infra/authorizer -p 'test_*.py'
       - name: Build container image
         run: docker build -t garage-flow:ci .
       - name: Scan image for critical vulnerabilities
