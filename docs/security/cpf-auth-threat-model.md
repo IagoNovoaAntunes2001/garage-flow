@@ -195,3 +195,26 @@ aceite do risco de enumeração distribuída continua pendente. T028 continua ab
 - [x] credencial read-only com escopo mínimo verificado (SELECT restrito e negação de escrita comprovados em homologação);
 - [ ] TLS/segredos/observabilidade revisados contra este documento;
 - [ ] seção de riscos residuais copiada para a documentação de entrega.
+
+## 9. Decisões finais e riscos residuais (T028)
+
+Estado implementado em 2026-12-08, consolidado a partir das seções anteriores e do código das functions.
+
+| Tema | Decisão implementada | Limitação declarada |
+| --- | --- | --- |
+| Claims | `iss`/`aud` próprios de cliente, `sub` = UUID técnico, `roles=[CUSTOMER]`, `iat/nbf/exp`; sem CPF nem dados pessoais | HS256 exige segredo compartilhado entre emissor e validadores; segredo separado do ADMIN |
+| Expiração | TTL padrão de 900 s, aceito entre 60 e 3600 s; sem refresh token | nova autenticação exige novo POST |
+| Revogação | não há lista de revogação; a mitigação é o TTL curto | token roubado vale até expirar; rotação do segredo invalida todos os tokens |
+| Enumeração | 401 idêntico para CPF inválido, inexistente e inativo; CPF inválido não consulta o banco | timing e headers de borda não foram medidos |
+| Rate limit | throttle na rota pública de login no stage (taxa 1 req/s, burst 2) e concorrência reservada baixa na Lambda | o throttle é por rota, não por IP; um atacante distribuído ou um único cliente abusivo consome a cota de todos |
+| Privacidade | CPF fora de JWT, logs e métricas; login com credencial somente leitura restrita às colunas necessárias | `document_value` fica em texto no banco (storage cifrado), seção 7 |
+| Trânsito | HTTPS até o gateway e TLS verificado até o RDS | gateway para NLB e aplicação usa HTTP interno |
+
+**Riscos residuais a aceitar ou tratar:**
+
+1. **Impersonação com CPF conhecido (alto):** o CPF é identificador, não segredo. Produção real exigiria segundo fator (OTP ou link por e-mail).
+2. **Enumeração distribuída e negação de serviço por cota (médio):** exige WAF/rate limit por IP, que não foi implementado (T046).
+3. **Sem revogação individual de token (médio):** aceito pelo TTL curto.
+4. **HTTP interno entre NLB e aplicação (baixo/médio):** TLS interno fica como melhoria.
+
+Estes riscos devem ser citados no vídeo e no PDF de entrega. Os itens do checklist da seção 8 que dependem de AWS (rate limit demonstrado, ausência de CPF em logs reais, métricas) seguem para validação em T044/T046.
