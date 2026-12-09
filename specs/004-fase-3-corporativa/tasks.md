@@ -49,7 +49,7 @@
 - [x] T025 CONCLUÍDO 2026-12-04: `docs/security/customer-token-migration.md` define matriz de rotas, convivência até expiração/revogação, limites e critério explícito de corte, sem alterar links já emitidos.
 - [x] T026 CONCLUÍDO 2026-12-04: `CustomerServiceOrderAuthorizationIntegrationTest` cobre acesso autenticado do próprio cliente, acesso cruzado negado, token ausente/malformado/expirado/secret/issuer/audience/subject inválidos e regressão ADMIN.
 - [x] T027 CONCLUÍDO 2026-12-06: fluxo validado em homologação AWS/EKS real com massa sintética: login CPF, JWT CUSTOMER sem CPF, abertura/consulta de OS, isolamento por dono, tracking/aprovação e logs recentes sem CPF completo/JWT/segredos.
-- [ ] T028 [US1] Atualizar threat model e documentação final de autenticação com decisões de claims, expiração, revogação/limitações e proteção contra enumeração.
+- [x] T028 [US1] Atualizar threat model e documentação final de autenticação com decisões de claims, expiração, revogação/limitações e proteção contra enumeração.
 
 ## Fase 4 — História 2: quatro repositórios com CI/CD e deploy por ambiente (P1)
 
@@ -70,7 +70,7 @@
 - [ ] T041 PARCIAL 2026-12-08: environments, variáveis, role de plan e TF_VARS_CONTENT criados nos repos de infra; faltam variáveis do app e de produção. Ver `docs/operations/cicd.md`.
 - [ ] T042 PARCIAL 2026-12-04: `docs/operations/phase-3-rollback.md` e `garage-flow-infra-database:docs/database-bootstrap.md` definem ordem/restore localmente; faltam snapshot/state e ensaio real.
 - [ ] T043 PARCIAL 2026-12-04: PRs dos três novos repositórios acionaram `build` e `branch-policy` antes do merge, e a proteção efetiva foi verificada pela API nos quatro repos; falta somente validação end-to-end controlada/autorizada de bloqueio de push direto.
-- [ ] T044 PARCIAL 2026-12-09: apply de homologação validado em database e kubernetes; auth-lambda aguarda policy de notificações; deploy da app aguarda promoção develop→main (workflow_run). [US2] Validar deploy automático de homologação e produção com mudança pequena e reversível em cada repositório.
+- [ ] T044 PARCIAL 2026-12-09: apply de homologação validado em database, kubernetes e auth-lambda; deploy da app falha no kubectl (endpoint EKS restrito ao IP do operador; runners do GitHub não alcançam). Ver `docs/operations/cicd.md`. [US2] Validar deploy automático de homologação e produção com mudança pequena e reversível em cada repositório.
 
 ## Fase 5 — História 3: infraestrutura cloud obrigatória reproduzível (P1)
 
@@ -81,7 +81,7 @@
 - [x] T047 CONCLUÍDO 2026-12-07: envelope 2–3, rollout sem surge e critérios foram registrados e validados no EKS real. A primeira carga reprovou a capacidade fixa porque a terceira réplica ficou `Pending`; a ADR-007 corrigiu o desenho com Cluster Autoscaler. A repetição controlada foi aprovada: HPA escalou 2→3, o autoscaler provisionou o terceiro node automaticamente, a réplica ficou Ready sem intervenção, não houve OOMKill/restarts, o HPA retornou 3→2 e o node extra foi removido, terminando em aplicação 2/2 e 2 nodes. Evidência em `garage-flow:docs/architecture/hpa-load-validation.md` e `garage-flow-infra-kubernetes:docs/cluster-autoscaler.md`.
 - [x] T048 CONCLUÍDO 2026-12-08: decisão registrada em `docs/architecture/adr/008-isolamento-homologacao-producao-compartilhado.md` (RFC-004). [US3] Decidir e implementar isolamento homolog/prod compartilhado ou separado, registrando custo, riscos e justificativa em RFC/ADR.
 - [x] T049 CONCLUÍDO 2026-12-08: ensaio real de snapshot/restore (7 min, 16.16, privado) registrado em `garage-flow-infra-database:docs/backup-restore.md`. [US3] Revisar backup/retenção/restauração do RDS e registrar procedimento de restore testado ou justificativa acadêmica em `garage-flow-infra-database:docs/backup-restore.md`.
-- [ ] T050 [US3] Revisar single points of failure conhecidos — NAT único, RDS Single-AZ e nós mínimos — e documentar aceite ou melhoria com custo.
+- [x] T050 CONCLUÍDO 2026-12-08: `docs/architecture/single-points-of-failure.md` (PR #59). [US3] Revisar single points of failure conhecidos — NAT único, RDS Single-AZ e nós mínimos — e documentar aceite ou melhoria com custo.
 - [x] T051 CONCLUÍDO 2026-12-08: plans database (No changes), kubernetes (0/3/0, só bump de add-ons) e auth-lambda (0/3/0, hash do zip), sem destroy/recreate; plan verde no CI via OIDC. [US3] Executar validação final de `terraform plan` dos dois repositórios de infraestrutura mostrando ausência de destroy/recreate inesperado após a separação.
 - [ ] T052 [US3] Validar que a aplicação em Kubernetes conecta banco, secrets e gateway nos ambientes usando somente configuração gerenciada por pipelines.
 

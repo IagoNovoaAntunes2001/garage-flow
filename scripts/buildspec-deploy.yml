@@ -1,0 +1,10 @@
+version: 0.2
+phases:
+  install:
+    commands:
+      - curl -fsSL -o /usr/local/bin/kubectl "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl"
+      - echo "$(curl -fsSL "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl.sha256")  /usr/local/bin/kubectl" | sha256sum -c -
+      - chmod +x /usr/local/bin/kubectl
+  build:
+    commands:
+      - bash scripts/deploy-k8s.sh

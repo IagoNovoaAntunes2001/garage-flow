@@ -25,6 +25,8 @@ jobs:
       ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY_URL }}
       CLUSTER: ${{ vars.EKS_CLUSTER_NAME }}
       DB_INSTANCE: ${{ vars.RDS_INSTANCE_ID }}
+      NOTIFICATION_SQS_QUEUE_URL: ${{ vars.NOTIFICATION_SQS_QUEUE_URL }}
+      NOTIFICATIONS_ENABLED: ${{ vars.NOTIFICATIONS_ENABLED || 'false' }}
       NAMESPACE: ${{ vars.K8S_NAMESPACE }}
       IMAGE_TAG: ${{ github.event.workflow_run.head_sha }}-${{ github.event.workflow_run.id }}-${{ github.event.workflow_run.run_attempt }}
     steps:
@@ -49,32 +51,31 @@ jobs:
           docker save -o "$RUNNER_TEMP/garage-flow-image.tar" "$ECR_REPOSITORY:$IMAGE_TAG"
           docker run --rm -v "$RUNNER_TEMP/garage-flow-image.tar:/input/image.tar:ro" ghcr.io/aquasecurity/trivy:0.69.3@sha256:bcc376de8d77cfe086a917230e818dc9f8528e3c852f7b1aff648949b6258d1c image --scanners vuln --severity CRITICAL --exit-code 1 --input /input/image.tar
           docker push "$ECR_REPOSITORY:$IMAGE_TAG"
-      - uses: azure/setup-kubectl@v4
-        with:
-          version: ${{ vars.KUBECTL_VERSION }}
-      - name: Configure cluster access
-        run: |
-          aws rds wait db-instance-available --db-instance-identifier "$DB_INSTANCE"
-          aws eks update-kubeconfig --name "$CLUSTER" --region "$AWS_REGION"
-      - name: Render and apply manifests
+      - name: Deploy through the in-VPC CodeBuild runner
+        env:
+          PROJECT: ${{ vars.CODEBUILD_DEPLOY_PROJECT }}
+          BUCKET: ${{ vars.DEPLOY_ARTIFACT_BUCKET }}
+          KUBECTL_VERSION: ${{ vars.KUBECTL_VERSION }}
         run: |
           set -euo pipefail
-          database_host=$(aws rds describe-db-instances --region "$AWS_REGION" --db-instance-identifier "$DB_INSTANCE" --query 'DBInstances[0].Endpoint.Address' --output text)
-          test -n "$database_host"
-          render() {
-            sed -e "s/namespace: homologacao/namespace: $NAMESPACE/" -e "s/tags.datadoghq.com\/version: \"dev\"/tags.datadoghq.com\/version: \"$IMAGE_TAG\"/" -e "/name: APP_VERSION/{n;s/value: \"dev\"/value: \"$IMAGE_TAG\"/;}" "$1"
-          }
-          render k8s/configmap.yaml | kubectl apply -f -
-          render k8s/runtime-config.yaml | kubectl apply -f -
-          render k8s/service.yaml | kubectl apply -f -
-          render k8s/hpa.yaml | kubectl apply -f -
-          kubectl create configmap garage-flow-runtime -n "$NAMESPACE" --from-literal="DATABASE_URL=jdbc:postgresql://$database_host:5432/garageflow" --dry-run=client -o yaml | kubectl apply -f -
-          render k8s/deployment.yaml > "$RUNNER_TEMP/deployment.yaml"
-          kubectl set image --local -f "$RUNNER_TEMP/deployment.yaml" backend="$ECR_REPOSITORY:$IMAGE_TAG" -o yaml | kubectl apply -f -
-      - name: Wait for rollout and roll back on failure
-        run: |
-          if ! kubectl rollout status deployment/garage-flow -n "$NAMESPACE" --timeout=5m; then
-            kubectl rollout undo deployment/garage-flow -n "$NAMESPACE"
-            kubectl rollout status deployment/garage-flow -n "$NAMESPACE" --timeout=5m
-            exit 1
-          fi
+          test -n "$PROJECT" && test -n "$BUCKET"
+          zip -qr "$RUNNER_TEMP/bundle.zip" k8s scripts/deploy-k8s.sh scripts/buildspec-deploy.yml
+          KEY="bundles/$IMAGE_TAG.zip"
+          aws s3 cp "$RUNNER_TEMP/bundle.zip" "s3://$BUCKET/$KEY" --only-show-errors
+          ENV_JSON=$(python3 - <<PY
+          import json, os
+          names = ["AWS_REGION", "CLUSTER", "DB_INSTANCE", "NAMESPACE", "IMAGE_TAG", "NOTIFICATION_SQS_QUEUE_URL", "NOTIFICATIONS_ENABLED", "KUBECTL_VERSION"]
+          env = [{"name": n, "value": os.environ[n], "type": "PLAINTEXT"} for n in names]
+          env.append({"name": "IMAGE_REF", "value": os.environ["ECR_REPOSITORY"] + ":" + os.environ["IMAGE_TAG"], "type": "PLAINTEXT"})
+          print(json.dumps(env))
+          PY
+          )
+          BUILD_ID=$(aws codebuild start-build --project-name "$PROJECT" --source-location-override "$BUCKET/$KEY" --environment-variables-override "$ENV_JSON" --query 'build.id' --output text)
+          echo "CodeBuild: $BUILD_ID"
+          while true; do
+            STATUS=$(aws codebuild batch-get-builds --ids "$BUILD_ID" --query 'builds[0].buildStatus' --output text)
+            [ "$STATUS" != "IN_PROGRESS" ] && break
+            sleep 15
+          done
+          echo "Build status: $STATUS"
+          [ "$STATUS" = "SUCCEEDED" ]
