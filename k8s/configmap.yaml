@@ -10,7 +10,7 @@ data:
   JWT_CUSTOMER_ISSUER: "garage-flow-customer"
   JWT_CUSTOMER_AUDIENCE: "garage-flow-api"
   ADMIN_BOOTSTRAP_ENABLED: "false"
-  NOTIFICATIONS_ENABLED: "false"
+  NOTIFICATIONS_ENABLED: "true"
   NOTIFICATION_TRANSPORT: "sqs"
   NOTIFICATION_SQS_QUEUE_URL: "replace-with-notification-queue-url"
   NOTIFICATION_SQS_REGION: "us-east-2"
