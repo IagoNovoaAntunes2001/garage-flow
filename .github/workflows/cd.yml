@@ -28,7 +28,7 @@ jobs:
       NOTIFICATION_SQS_QUEUE_URL: ${{ vars.NOTIFICATION_SQS_QUEUE_URL }}
       NOTIFICATIONS_ENABLED: ${{ vars.NOTIFICATIONS_ENABLED || 'false' }}
       NAMESPACE: ${{ vars.K8S_NAMESPACE }}
-      IMAGE_TAG: ${{ github.event.workflow_run.head_sha }}-${{ github.event.workflow_run.id }}-${{ github.event.workflow_run.run_attempt }}
+      IMAGE_TAG: ${{ github.event.workflow_run.head_sha }}-${{ github.event.workflow_run.id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v4
         with:
