@@ -293,3 +293,8 @@ flowchart LR
 ```
 
 **APIs:** [OpenAPI](https://github.com/IagoNovoaAntunes2001/garage-flow/blob/main/docs/api/openapi.json) · [Postman](https://github.com/IagoNovoaAntunes2001/garage-flow/blob/main/docs/api/garage-flow.postman_collection.json) · [guia](https://github.com/IagoNovoaAntunes2001/garage-flow/blob/main/docs/api/README.md).
+
+### Deploys ativos (2026-12-09)
+
+- **Homologação:** API Gateway `https://r59jwsdf38.execute-api.us-east-2.amazonaws.com` (rotas protegidas retornam 401 sem token). Namespace `homologacao` no EKS `garage-flow-shared` (2 réplicas, HPA 2–3).
+- **Produção:** namespace `producao` no mesmo cluster (1 réplica, acesso interno ao cluster; sem exposição pública por decisão de custo, ver `docs/operations/phase-3-final-validation.md`).

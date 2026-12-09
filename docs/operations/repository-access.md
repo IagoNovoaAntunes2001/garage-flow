@@ -48,3 +48,7 @@ Em 2026-12-04, convites foram enviados para `soat-architecture` nos quatro repos
 ## Reconfirmação 2026-12-08
 
 `gh api repos/IagoNovoaAntunes2001/<repo>/collaborators/soat-architecture/permission` retornou `write` em garage-flow, garage-flow-auth-lambda, garage-flow-infra-database e garage-flow-infra-kubernetes. Os quatro repositórios aparecem como públicos (`private=false`) na API.
+
+## Reconfirmação 2026-12-09
+
+`soat-architecture` tem permissão `write` (superior à leitura exigida) nos quatro repositórios, que permanecem públicos por decisão do grupo; leitura anônima de `main/README.md` retornou HTTP 200 nos quatro.

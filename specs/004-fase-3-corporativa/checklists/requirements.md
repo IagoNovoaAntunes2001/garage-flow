@@ -45,5 +45,5 @@
 
 ## Ainda pendente (não bloqueante)
 
-- [ ] Canal de alertas Datadog e confirmação manual de trial/custos.
-- [ ] Inventário detalhado de endereços/recursos planejados para reprovisionamento greenfield — será produzido em T029, porque não há state antigo aproveitável confirmado.
+- [x] Canal de alertas Datadog (monitores notificam o e-mail do responsável) e custos Datadog consolidados em `docs/operations/phase-3-cost-retrospective.md` (uso estimado da organização compartilhada).
+- [x] Inventário detalhado de recursos do reprovisionamento greenfield produzido em T029 (`state-inventory.md` dos repositórios de infraestrutura).
