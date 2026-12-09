@@ -65,3 +65,11 @@ Conta do projeto confirmada: `192813646576` (EKS `garage-flow-shared`, RDS `gara
 - Resultado: job `plan` verde nos PRs dos três repos, sem `delete`/replace segundo `check_plan.py`.
 - Plans locais com o mesmo tfvars: database **No changes**; kubernetes 0/3/0 (apenas bump de build de add-ons EKS); auth-lambda 0/3/0 (hash do zip das três Lambdas).
 - Ainda pendentes: access entry/RBAC da role de deploy no EKS e variáveis do app (`garage-flow`: `AWS_CICD_ENABLED`), apply automático e T044.
+
+### Atualização — 2026-12-09 (apply de homologação validado)
+
+- **Bug corrigido:** o `backend.tf` é ignorado pelo Git, então o CI planejava contra state local vazio (`N to add`) e o primeiro apply falhou com "already exists" (nada foi criado/alterado). Os três `cd.yml` agora geram `backend.tf` (S3) antes do `init`. Os "plans verdes" anteriores a essa correção não eram confiáveis; os posteriores batem com o plan local.
+- **`infra-database`:** `apply-homologacao` verde, sem mudanças. `AWS_CICD_APPLY_ENABLED=true`.
+- **`infra-kubernetes`:** `apply-homologacao` verde. O primeiro apply foi parcial (`vpc-cni` ok; `coredns`/`kube-proxy` 403); a role de deploy recebeu `eks:UpdateAddon` restrito a esses add-ons e o re-apply concluiu (coredns `eksbuild.42`, kube-proxy `eksbuild.45`). `AWS_CICD_APPLY_ENABLED=true`.
+- **`auth-lambda`:** plan ok, mas `apply-homologacao` falha na leitura de SQS/DynamoDB/SES porque a role `garage-flow-auth-homologacao-deployer` não tem permissões de notificações. `AWS_CICD_APPLY_ENABLED` foi removido até estender a policy.
+- **Aplicação (`garage-flow`):** o `cd.yml` usa `workflow_run`, que só executa a versão presente na branch padrão (`main`). Enquanto `develop` não for promovida a `main`, o deploy automático não dispara. `AWS_CICD_ENABLED` ainda não foi ligado nesse repo.
