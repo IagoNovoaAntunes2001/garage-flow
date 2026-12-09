@@ -70,7 +70,7 @@
 - [ ] T041 PARCIAL 2026-12-08: environments, variáveis, role de plan e TF_VARS_CONTENT criados nos repos de infra; faltam variáveis do app e de produção. Ver `docs/operations/cicd.md`.
 - [ ] T042 PARCIAL 2026-12-04: `docs/operations/phase-3-rollback.md` e `garage-flow-infra-database:docs/database-bootstrap.md` definem ordem/restore localmente; faltam snapshot/state e ensaio real.
 - [ ] T043 PARCIAL 2026-12-04: PRs dos três novos repositórios acionaram `build` e `branch-policy` antes do merge, e a proteção efetiva foi verificada pela API nos quatro repos; falta somente validação end-to-end controlada/autorizada de bloqueio de push direto.
-- [ ] T044 PARCIAL 2026-12-09: apply de homologação validado em database e kubernetes; auth-lambda aguarda policy de notificações; deploy da app aguarda promoção develop→main (workflow_run). [US2] Validar deploy automático de homologação e produção com mudança pequena e reversível em cada repositório.
+- [ ] T044 PARCIAL 2026-12-09: apply de homologação validado em database, kubernetes e auth-lambda; deploy da app falha no kubectl (endpoint EKS restrito ao IP do operador; runners do GitHub não alcançam). Ver `docs/operations/cicd.md`. [US2] Validar deploy automático de homologação e produção com mudança pequena e reversível em cada repositório.
 
 ## Fase 5 — História 3: infraestrutura cloud obrigatória reproduzível (P1)
 
