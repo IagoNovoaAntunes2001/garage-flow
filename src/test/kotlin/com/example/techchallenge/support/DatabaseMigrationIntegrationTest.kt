@@ -17,7 +17,7 @@ class DatabaseMigrationIntegrationTest : PostgreSqlIntegrationTest() {
     fun `applies the initial migration to an empty PostgreSQL database`() {
         val applied = flyway.info().applied()
 
-        assertThat(applied.map { it.version.toString() }).containsExactly("1", "2", "3")
+        assertThat(applied.map { it.version.toString() }).containsExactly("1", "2", "3", "4")
 
         val businessTables = jdbcTemplate.queryForList(
             """
@@ -47,6 +47,16 @@ class DatabaseMigrationIntegrationTest : PostgreSqlIntegrationTest() {
             "status_notifications",
             "vehicles",
         )
+
+        val notificationColumns = jdbcTemplate.queryForList(
+            """
+            SELECT column_name
+            FROM information_schema.columns
+            WHERE table_schema = 'public' AND table_name = 'status_notifications'
+            """.trimIndent(),
+            String::class.java,
+        )
+        assertThat(notificationColumns).contains("published_at", "queue_message_id")
     }
 
     @Test

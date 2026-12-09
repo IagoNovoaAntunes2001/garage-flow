@@ -34,6 +34,8 @@ replacements = {
     "replace-with-image-tag": os.environ["GARAGE_FLOW_IMAGE_TAG"],
     "replace-with-rds-host.invalid": os.environ["GARAGE_FLOW_DATABASE_HOST"],
 }
+if os.environ.get("GARAGE_FLOW_NOTIFICATION_QUEUE_URL"):
+    replacements["replace-with-notification-queue-url"] = os.environ["GARAGE_FLOW_NOTIFICATION_QUEUE_URL"]
 for name, value in replacements.items():
     if "\n" in value or "\r" in value:
         raise SystemExit(f"Replacement for {name} must not contain line breaks")

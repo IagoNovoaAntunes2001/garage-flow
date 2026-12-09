@@ -35,7 +35,7 @@ A matriz abaixo permanece como fotografia da análise original de 2026-12-03; on
 | Branch main/master protegida | 3 | Atendido no repo atual | `main` e `develop` protegidas; enforce admins true; checks `build` e `branch-policy`; sem force push/deletion | Replicar proteção nos três novos repos e validar configuração final |
 | Uso obrigatório de PR | 3 | Atendido no repo atual | workflow `branch-policy` e proteção de branches | Replicar nos novos repos; considerar exigir revisão humana se houver mais de um mantenedor |
 | Banco gerenciado | 3 | Atendido/parcial | RDS PostgreSQL privado no Terraform; validação anterior PostgreSQL 16.13 | Separar Terraform/state sem recriar instância; decidir isolamento homolog/prod |
-| Cluster Kubernetes escalável | 3 | Atendido/parcial | EKS, HPA 2–4 réplicas, nodes/Karpenter opcionais | Separar infra Kubernetes e manter escalabilidade/custos documentados |
+| Cluster Kubernetes escalável | 3 | Atendido/parcial | EKS, HPA com envelope 2–3 na homologação, nodes/Karpenter opcionais | Validar carga controlada no EKS e manter escalabilidade/custos documentados |
 | Terraform provisionando infra | 3 | Atendido/parcial | `infra/` contém VPC/EKS/RDS/ECR/API Gateway/Lambda/CodeBuild/Karpenter | Dividir em estados/repos conforme enunciado sem destruir recursos |
 | Datadog/New Relic | 3 | Planejado | Spec 003 criada; conta `dossiverde` escolhida inicialmente com guardrails | Implementar coleta, dashboards, alertas e evidências |
 | Latência de APIs | 3 | Planejado/parcial | aplicação mede duração em log, mas não exporta métricas para Datadog | Implementar métricas/tracing e dashboard |

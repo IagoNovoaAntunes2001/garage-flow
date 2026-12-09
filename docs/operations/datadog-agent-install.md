@@ -1,6 +1,6 @@
 # Datadog Agent no Kubernetes — instalação autorizada
 
-**Status em 2026-12-04:** os artefatos foram aplicados e validados somente no cluster local descartável `garage-flow-obs` (contexto kubectl `kind-garage-flow-obs`). Nenhum agente foi instalado em EKS/AWS e a validação kind não substitui validação futura em EKS. A execução dos comandos deste documento em qualquer cluster é uma ação externa e exige autorização explícita do responsável imediatamente antes da execução.
+**Status em 2026-12-07:** os artefatos foram instalados e validados no EKS real `garage-flow-shared` com chart `3.279.0`, Agent/Cluster Agent `7.84.6` e `clusterName=garage-flow-shared`. A validação anterior em kind permanece histórica; o cluster kind `garage-flow-obs` foi parado temporariamente para evitar ruído/custo e colisão de identidade. A execução dos comandos deste documento em qualquer cluster continua sendo ação externa e exige autorização explícita do responsável imediatamente antes da execução.
 
 ## Versões revisadas e fixadas
 
@@ -20,7 +20,7 @@ Não usar `latest` como identificação final de imagem, tracer ou versão de re
 - métricas Kubernetes essenciais via `kubernetes_state_core`, incluindo mapeamento controlado das labels `tags.datadoghq.com/env|service|version` de Deployment/HPA para as tags `env/service/version`;
 - eventos Kubernetes filtrados para falhas relevantes de pods/nós;
 - logs somente de containers explicitamente anotados — `containerCollectAll` permanece `false`;
-- APM por socket Unix, sem hostPort TCP;
+- APM por TCP usando o Service local `datadog-agent.datadog.svc.cluster.local:8126`, sem hostPort e sem `hostPath` no workload;
 - Admission Controller opt-in por label, com `mutateUnlabelled: false` e `failurePolicy: Ignore`;
 - OpenMetrics somente na lista aprovada em `k8s/deployment.yaml`, com limite de 2000 métricas por scrape.
 
@@ -71,6 +71,15 @@ helm upgrade --install datadog-agent datadog \
 Para homologação, os artefatos atuais usam `env:homologacao`. Antes de qualquer uso em produção, revisar e alterar deliberadamente `tags.datadoghq.com/env`, `APP_ENV` e `datadog.tags` para `producao`; não reutilizar a configuração de homologação sem revisão.
 
 
+## Adaptação necessária no EKS real
+
+No EKS, duas correções operacionais foram necessárias em 2026-12-07:
+
+1. o security group dos nodes precisa aceitar TCP `8000` originado do security group do plano de controle/cluster para que os webhooks do Admission Controller sejam chamados; essa regra está versionada no repositório `garage-flow-infra-kubernetes` atrás do opt-in `enable_datadog_admission_networking`;
+2. o modo `socket` injetaria um volume `hostPath` no pod da aplicação, incompatível com o PodSecurity `restricted` do namespace `homologacao`. Por isso a configuração aprovada usa `clusterAgent.admissionController.configMode: service`. O Service `datadog-agent` já usa `internalTrafficPolicy=Local`, e a NetworkPolicy `allow-datadog-apm-egress` libera somente TCP `8126` para os pods do Agent ou o CIDR de Services.
+
+Essa escolha evita enfraquecer PodSecurity e também evita instalar o CSI driver Datadog, que executa um DaemonSet privilegiado. O modo `csi` pode ser reavaliado no futuro se houver necessidade de Unix Domain Socket e orçamento operacional para o driver.
+
 ## Adaptação somente para kind/minikube locais
 
 Em clusters locais sem certificado kubelet confiável, como kind/minikube, a validação pode exigir `--set datadog.kubelet.tlsVerify=false` no comando Helm. Essa opção é somente uma adaptação local descartável e **não** está em `k8s/datadog/values.yaml`; não usá-la em EKS ou outro ambiente real sem revisão de segurança. O kind também não possui o metrics-server do EKS, portanto `kubernetes_state.hpa.desired_replicas` pode permanecer `0` mesmo com o HPA correto.
@@ -93,7 +102,7 @@ Evidências esperadas no workload:
 - `tags.datadoghq.com/env|service|version` presentes no metadata do Deployment, no template do pod e no metadata do HPA, com `version` igual à tag real da imagem após renderização do deploy;
 - init containers de injeção do Datadog/Java criados pelo Admission Controller;
 - `DD_ENV=homologacao`, `DD_SERVICE=garage-flow`, `DD_VERSION` igual à tag real da imagem;
-- `DD_TRACE_AGENT_URL=unix:///var/run/datadog/apm.socket` ou configuração equivalente de socket;
+- `DD_AGENT_HOST=datadog-agent.datadog.svc.cluster.local` no modo `service` aprovado para EKS;
 - `DD_LOGS_INJECTION=true` já presente no manifest;
 - somente `x-correlation-id` mapeado como `correlation_id` por `DD_TRACE_REQUEST_HEADER_TAGS` e `DD_TRACE_RESPONSE_HEADER_TAGS`.
 

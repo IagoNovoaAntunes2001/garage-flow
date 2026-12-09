@@ -15,12 +15,12 @@ RFCs discutem mudanças arquiteturais relevantes **antes** da implementação. U
 
 | Nº previsto | Tema | Status |
 | --- | --- | --- |
-| 001 | Arquitetura de nuvem da fase 3 (API Gateway + Lambda + EKS + RDS + Datadog) | a criar |
-| 002 | Autenticação de cliente por CPF com function serverless e JWT | a criar |
+| 001 | Arquitetura de nuvem da fase 3 (API Gateway + Lambda + EKS + RDS + Datadog) | [aprovada](001-arquitetura-nuvem.md) |
+| 002 | Autenticação de cliente por CPF com function serverless e JWT | [aprovada](002-autenticacao-cpf-jwt.md) |
 | 003 | Separação do monorepo em quatro repositórios com reprovisionamento greenfield | [aprovada](003-separacao-repositorios-reprovisionamento.md) |
-| 004 | Estratégia de ambientes: `develop`=homologação, `main`=produção, isolamento lógico compartilhado | a criar |
-| 005 | Observabilidade Datadog: conta compartilhada, guardrails de custo e cardinalidade | a criar |
-| 006 | Notificações serverless (eventos + function + serviço de e-mail gerenciado) | a criar |
+| 004 | Estratégia de ambientes: `develop`=homologação, `main`=produção, isolamento lógico compartilhado | [aprovada](004-estrategia-ambientes.md) |
+| 005 | Observabilidade Datadog: conta compartilhada, guardrails de custo e cardinalidade | [aprovada](005-observabilidade-datadog.md) |
+| 006 | Notificações serverless (eventos + function + serviço de e-mail gerenciado) | [em revisão](006-notificacoes-serverless.md) |
 
 Os conteúdos devem referenciar as decisões já confirmadas em 2026-12-03 registradas em
 `specs/004-fase-3-corporativa/plan.md` (D1–D7) sem reabri-las.

@@ -13,7 +13,9 @@ import org.springframework.mail.javamail.JavaMailSender
 import org.springframework.mail.SimpleMailMessage
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.slot
 import io.mockk.verify
+import com.example.techchallenge.serviceorder.infrastructure.notification.StatusNotificationSqsPublisherWorker
 import com.example.techchallenge.serviceorder.infrastructure.notification.StatusNotificationWorker
 import org.springframework.test.context.TestPropertySource
 import org.springframework.test.web.servlet.MockHttpServletRequestDsl
@@ -23,6 +25,9 @@ import org.springframework.test.web.servlet.post
 import org.junit.jupiter.api.extension.ExtendWith
 import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
+import software.amazon.awssdk.services.sqs.SqsClient
+import software.amazon.awssdk.services.sqs.model.SendMessageRequest
+import software.amazon.awssdk.services.sqs.model.SendMessageResponse
 
 @AutoConfigureMockMvc
 @ExtendWith(OutputCaptureExtension::class)
@@ -272,6 +277,77 @@ class ServiceOrderLifecycleIntegrationTest : PostgreSqlIntegrationTest() {
             Int::class.java, java.util.UUID.fromString(orderId),
         )
         org.junit.jupiter.api.Assertions.assertEquals(1, rows!!)
+    }
+
+    @Test
+    fun `sqs publisher sends fifo notification contract and marks publication`() {
+        val customerId = createCustomer(email = "customer@example.com")
+        val vehicleId = createVehicle(customerId)
+        val serviceId = createService()
+        val partId = createInventoryItem()
+        val (orderId, _) = createServiceOrder(serviceId, partId, vehicleId)
+        val notificationId = jdbcTemplate.queryForObject(
+            "SELECT id FROM status_notifications WHERE service_order_id = ?", java.util.UUID::class.java, java.util.UUID.fromString(orderId),
+        )!!
+        val sqs = mockk<SqsClient>()
+        val requestSlot = slot<SendMessageRequest>()
+        every { sqs.sendMessage(capture(requestSlot)) } returns SendMessageResponse.builder().messageId("sqs-message-id").build()
+        val worker = StatusNotificationSqsPublisherWorker(
+            jdbcTemplate, TransactionTemplate(transactionManager), sqs,
+            mockk(relaxed = true), "https://sqs.us-east-2.amazonaws.com/000000000000/garage-flow-homologacao-status-notifications.fifo",
+        )
+
+        worker.publishNext()
+
+        val request = requestSlot.captured
+        org.junit.jupiter.api.Assertions.assertEquals(
+            "https://sqs.us-east-2.amazonaws.com/000000000000/garage-flow-homologacao-status-notifications.fifo", request.queueUrl(),
+        )
+        org.junit.jupiter.api.Assertions.assertEquals(orderId, request.messageGroupId())
+        org.junit.jupiter.api.Assertions.assertEquals(notificationId.toString(), request.messageDeduplicationId())
+        val payload = tools.jackson.databind.ObjectMapper().readTree(request.messageBody())
+        org.junit.jupiter.api.Assertions.assertEquals(1, payload.get("version").asInt())
+        org.junit.jupiter.api.Assertions.assertEquals(notificationId.toString(), payload.get("eventId").asString())
+        org.junit.jupiter.api.Assertions.assertEquals(orderId, payload.get("orderId").asString())
+        org.junit.jupiter.api.Assertions.assertEquals("RECEIVED", payload.get("status").asString())
+        org.junit.jupiter.api.Assertions.assertEquals("customer@example.com", payload.get("recipient").asString())
+        org.junit.jupiter.api.Assertions.assertTrue(payload.has("occurredAt"), "payload deve carregar timestamp do evento")
+        org.junit.jupiter.api.Assertions.assertFalse(payload.has("customerName"), "payload não deve carregar nome do cliente")
+        org.junit.jupiter.api.Assertions.assertFalse(payload.has("document"), "payload não deve carregar documento")
+        org.junit.jupiter.api.Assertions.assertEquals("PUBLISHED", jdbcTemplate.queryForObject(
+            "SELECT state FROM status_notifications WHERE id = ?", String::class.java, notificationId,
+        ))
+        org.junit.jupiter.api.Assertions.assertEquals("sqs-message-id", jdbcTemplate.queryForObject(
+            "SELECT queue_message_id FROM status_notifications WHERE id = ?", String::class.java, notificationId,
+        ))
+    }
+
+    @Test
+    fun `sqs publication failure is retried without changing notification identity`() {
+        val customerId = createCustomer(email = "customer@example.com")
+        val vehicleId = createVehicle(customerId)
+        val serviceId = createService()
+        val partId = createInventoryItem()
+        val (orderId, _) = createServiceOrder(serviceId, partId, vehicleId)
+        val sqs = mockk<SqsClient>()
+        every { sqs.sendMessage(any<SendMessageRequest>()) } throws RuntimeException("sqs unavailable") andThen
+            SendMessageResponse.builder().messageId("sqs-message-id").build()
+        val worker = StatusNotificationSqsPublisherWorker(
+            jdbcTemplate, TransactionTemplate(transactionManager), sqs,
+            mockk(relaxed = true), "https://sqs.us-east-2.amazonaws.com/000000000000/queue.fifo",
+        )
+
+        worker.publishNext()
+        org.junit.jupiter.api.Assertions.assertEquals("PENDING", jdbcTemplate.queryForObject(
+            "SELECT state FROM status_notifications WHERE service_order_id = ?", String::class.java, java.util.UUID.fromString(orderId),
+        ))
+        jdbcTemplate.update("UPDATE status_notifications SET next_attempt_at = now() WHERE service_order_id = ?", java.util.UUID.fromString(orderId))
+        worker.publishNext()
+
+        verify(exactly = 2) { sqs.sendMessage(any<SendMessageRequest>()) }
+        org.junit.jupiter.api.Assertions.assertEquals("PUBLISHED", jdbcTemplate.queryForObject(
+            "SELECT state FROM status_notifications WHERE service_order_id = ?", String::class.java, java.util.UUID.fromString(orderId),
+        ))
     }
 
     @Test

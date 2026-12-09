@@ -5,6 +5,7 @@ import com.example.techchallenge.serviceorder.application.port.Integration
 import com.example.techchallenge.serviceorder.application.port.ServiceOrderTelemetry
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.context.annotation.Configuration
 import org.springframework.jdbc.core.JdbcTemplate
@@ -24,7 +25,7 @@ class StatusNotificationScheduling
 data class PendingStatusNotification(val id: UUID, val leaseId: UUID, val orderId: UUID, val status: String, val recipient: String)
 
 @Component
-@ConditionalOnProperty(name = ["garage-flow.notifications.enabled"], havingValue = "true")
+@ConditionalOnExpression("'\${garage-flow.notifications.enabled:false}' == 'true' && '\${garage-flow.notifications.transport:smtp}' == 'smtp'")
 class StatusNotificationWorker(
     private val jdbc: JdbcTemplate,
     private val transactions: TransactionTemplate,

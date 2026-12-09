@@ -639,3 +639,95 @@ Após autorização explícita do responsável, a sessão AWS local foi renovada
 - A tag remota `notification-channel:pending-t038` continua presente por compatibilidade com os monitores originalmente aplicados. Ela é cosmética/histórica e não representa pendência de canal; alterá-la exigiria reconciliação remota separada e não foi feita.
 - Verificações finais locais passaram: parse dos três JSONs Datadog, `git diff --check` e `scripts/validate-k8s-observability.sh` com 68 verificações.
 - O resultado consolidado dos critérios de aceite e as ressalvas finais estão em `specs/003-observabilidade-datadog/checklists/requirements.md`, seção “Validação final T051”.
+
+---
+
+## Validação EKS real `garage-flow-shared` — 2026-12-07
+
+**Status:** principal **aprovada** no EKS real de homologação. A instalação, a instrumentação automática, a ingestão de métricas, a coleta de logs e os traces APM foram observados na organização Datadog autorizada. Restam dois achados operacionais reais de memória/latência e a formalização final dos custos/cardinalidade recorrentes; eles não invalidam a evidência de telemetria, mas devem orientar a revisão de capacidade antes de produção.
+
+### Escopo executado
+
+- Namespace Datadog criado no EKS: `datadog`.
+- Secret Kubernetes `datadog-credentials` criado a partir do secret AWS autorizado `dossiverde-prod/datadog/api-key`; nenhum valor foi impresso, versionado ou persistido em arquivo.
+- Helm chart `datadog` fixado em `3.279.0`; imagens observadas `7.84.6`; `clusterName=garage-flow-shared`.
+- Deployment `garage-flow` reiniciado de forma controlada somente depois da autorização. Estado final observado: `2/2` réplicas `Running`, rollout completo, sem restarts nos pods da aplicação.
+- Cluster kind `garage-flow-obs` parado temporariamente antes da validação para evitar ruído/custo e colisão de identidade. Nenhum recurso dele foi apagado.
+- Tráfego de teste somente leitura: `GET /api/v1/tracking/service-orders/{uuid-inexistente}` via API Gateway, com resposta esperada `404`, sem criação/alteração de OS ou dados de negócio.
+- Foram emitidas 12 requisições com IDs `dd-eks-validation-20261207-1..12`, 2 probes auxiliares e depois 24 requisições warm `dd-eks-validation-warm-20261207-1..24`. A latência backend observada nas requisições warm ficou normalmente entre 9 e 21 ms nos logs estruturados; o tempo externo inclui API Gateway/rede e não deve ser comparado diretamente com a métrica backend.
+
+### Correções operacionais necessárias no EKS
+
+1. **Rede do Admission Controller.** O rollout inicial ficou bloqueado porque o plano de controle não alcançava o webhook TCP `8000` do Cluster Agent. O ReplicaSet reportava timeout `context deadline exceeded`. A correção foi versionada no repositório `garage-flow-infra-kubernetes` como opt-in `enable_datadog_admission_networking` e aplicada com um plano Terraform *targeted*: uma regra de ingress no security group dos nodes `sg-08003557dea7c539d` aceitando TCP `8000` somente do security group do cluster/control plane `sg-0d6434d54a755af97`. Resultado do apply: `1 added, 0 changed, 0 destroyed`; regra `sgr-0e9088e7a596ffe47`. Nenhuma outra alteração AWS foi aplicada.
+2. **PodSecurity impede o modo socket.** Após a correção de rede, o Admission Controller passou a responder, mas a criação do pod foi rejeitada porque a injeção `configMode=socket` adiciona volume `hostPath`, proibido pelo PodSecurity `restricted` do namespace `homologacao`. A configuração aprovada foi alterada para `clusterAgent.admissionController.configMode: service`, sem enfraquecer PodSecurity e sem instalar o CSI driver privilegiado. O Service `datadog-agent` já usa `internalTrafficPolicy=Local`; os pods receberam `DD_AGENT_HOST=datadog-agent.datadog.svc.cluster.local`.
+3. **NetworkPolicy de egresso APM.** Como o namespace `homologacao` tem default-deny, foi adicionada `allow-datadog-apm-egress`, permitindo somente TCP `8126` para pods `app=datadog-agent` no namespace `datadog` ou para o CIDR de Services `172.20.0.0/16`. Não foi aberto acesso amplo à internet nem à porta da aplicação.
+
+### Evidências de instrumentação
+
+Nos pods finais foram observados:
+
+- init containers `datadog-lib-java-init` e `datadog-init-apm-inject`;
+- unified service tags `env=homologacao`, `service=garage-flow`, `version=homologacao-1e2c72f`;
+- `DD_AGENT_HOST=datadog-agent.datadog.svc.cluster.local`;
+- volume `datadog` do tipo `emptyDir`, sem `hostPath`;
+- logs e spans indexados com `project:garage-flow` e `kube_cluster_name:garage-flow-shared`.
+
+### Evidências Datadog consultadas por API
+
+Consultas somente leitura na organização autorizada mostraram, após a amostra inicial e a amostra warm:
+
+| Sinal | Evidência | Resultado |
+| --- | --- | --- |
+| Logs estruturados | 38 eventos correspondentes a `@correlationId:dd-eks-validation*` em `service:garage-flow env:homologacao` | **aprovado** |
+| Correlação log → trace | logs com `correlationId` e spans com `correlation_id` para os mesmos IDs, incluindo o recurso `GET /api/v1/tracking/service-orders/{serviceOrderId}` | **aprovado** |
+| Spans APM indexados | 32 spans indexados retornados pela busca; a API de spans retorna apenas o subconjunto retido/indexado, portanto esse número não representa total bruto de requisições | **aprovado para presença/correlação** |
+| Unified tags | `env`, `service`, `version`, `project:garage-flow`, `kube_cluster_name:garage-flow-shared` presentes em logs/spans | **aprovado** |
+| Métricas HTTP | pontos `2`, `12` e `24` em `count:garage_flow.http_server_requests_seconds{service:garage-flow,env:homologacao,version:homologacao-1e2c72f}` na janela consultada, correspondendo ao baseline/testes | **aprovado** |
+| Métricas Kubernetes/HPA | séries de CPU/memória e HPA presentes; HPA reportou `current=2/max=3` durante a validação | **aprovado** |
+| Dashboards | `4i5-cy6-etf` com 21 widgets e `ixm-ed8-7th` com 11 widgets intactos | **aprovado** |
+| Monitores | 9 monitores `Garage Flow —` presentes | **aprovado quanto à existência** |
+| Métrica de negócio | `garage_flow.service_orders.count` sem série nova | **esperado**, pois nenhuma OS foi criada |
+
+### Alertas observados — achados reais, não ruído a suprimir
+
+Dois monitores ficaram em `Alert` durante/após a validação:
+
+- `351407042` — `Garage Flow — latência p95 elevada em endpoints críticos`: disparou pelas primeiras requisições após rollout, quando o backend estava frio. As requisições warm subsequentes tiveram duração backend baixa e uma consulta pontual posterior chegou a mostrar p95 recente de aproximadamente `0.039s`. Em reconsulta às `2026-12-07T21:55:05Z`, o monitor já havia recuperado para `OK`, confirmando detecção e recuperação após a janela móvel expirar.
+- `351407050` — `Garage Flow — saturação de memória do workload`: permaneceu em `Alert` porque os pods instrumentados passaram a consumir aproximadamente `510–529Mi` cada contra request de `512Mi`, ainda abaixo do limit de `1Gi`; a consulta agregada posterior mostrou uso total próximo de `1019Mi` contra `1024Mi` de requests, razão aproximada `0.995`, acima do limiar `usage/request > 0.9`. Esse é um achado operacional legítimo do overhead do tracer/JVM e da margem atual; não deve ser resolvido apenas calibrando o monitor.
+
+**Recomendação operacional:** antes de produção ou de uma nova validação formal, revisar memória JVM/request/limit e capacidade do node group. Elevar `memory.request` sem aumentar capacidade reduziria a folga de scheduling já apertada; reduzir memória sem teste pode causar OOM. Uma decisão adequada exige medição com carga representativa e pode depender da revisão do dimensionamento atual.
+
+### Custos, cardinalidade e privacidade desta execução
+
+- A configuração mantém `containerCollectAll=false`, logs somente opt-in, eventos filtrados e OpenMetrics limitado a 2000 métricas por scrape.
+- Process agent, live containers, orchestrator explorer, image metadata, container lifecycle, Remote Configuration, Operator, CSPM/CWS e coleta de Secrets/ConfigMaps permanecem desligados.
+- A amostra gerou 38 requisições de validação, 38 logs correlacionados e um subconjunto de spans indexados; volume pequeno e controlado.
+- Não foram observados nos artefatos de evidência tokens, documentos, e-mails ou identificadores pessoais. A requisição usou UUID inexistente e token sintético `datadog-validation` somente para atravessar a rota pública de consulta.
+- O custo incremental imediato em AWS foi praticamente nulo: nenhum node adicional foi criado nesta validação. O custo Datadog depende do contrato/conta compartilhada e precisa ser revisado no console/fatura antes de produção; não foi possível derivá-lo de forma confiável somente da API pública durante esta sessão.
+
+### Pendências deliberadas
+
+- Tratar o alerta de memória como decisão de capacidade/JVM, não como ajuste cosmético de monitor.
+- Executar reconciliação Datadog fina de custo/cardinalidade com dados de billing/console quando autorizado.
+- Avaliar em mudança separada a atualização não relacionada do addon `kube-proxy` exibida pelo Terraform baseline; ela não foi aplicada porque a correção Datadog usou apply *targeted*.
+
+### Redução do consumo de memória da JVM — 2026-12-07
+
+**Diagnóstico (read-only):** com o tracer, cada pod do backend usava ~`489–492Mi` (working set) contra request de `512Mi` (~96%), cerca de `90–120Mi` acima do observado antes do Datadog (~`365–406Mi`). O heap usava só ~`40Mi` (máx. `247Mi`); o restante era non-heap (~`205Mi`, Metaspace ~`141Mi`), threads e overhead do tracer. Os nodes estavam com 95–98% de requests de memória e o rollout usa `maxSurge=0`, então aumentar o request faria o pod novo ficar `Pending` ou exigiria um terceiro node (~US$ 16,78/mês).
+
+**Mudança (opção de menor custo, reversível):** `JAVA_TOOL_OPTIONS=-XX:+UseSerialGC -Xss512k -XX:MaxMetaspaceSize=192m -XX:ReservedCodeCacheSize=64m` no container `backend`, sem rebuild de imagem. O tracer continua carregado: a injeção Datadog usa `LD_PRELOAD` (`dd-java-agent` presente no mapa do processo) e não depende de `JAVA_TOOL_OPTIONS`.
+
+**Resultado medido após rollout (2/2, sem restarts):**
+
+| Condição | Memória por pod | % do request |
+| --- | --- | --- |
+| Antes (idle) | ~489–492Mi | ~96% |
+| Depois (idle) | ~423–428Mi | ~83% |
+| Depois, sob carga (1.402 req, 4 workers, 3 min) | ~448–455Mi | ~88% |
+
+- HPA não escalou (CPU máx. ~45%/70%); nenhum node adicional; 0 respostas diferentes de 404 nos probes.
+- Traces e logs continuaram chegando (17 spans indexados e 12 logs para os IDs `dd-eks-jvmtune*`, métrica `trace.servlet.request.hits` ativa).
+- Latência warm inalterada (~`0.58s` externo, igual à anterior). Os pods recém-criados tiveram cold start de ~`4s` externo no primeiro lote concorrente e uma requisição de ~`8s` no início da carga; é comportamento de pod frio, mas deve ser considerado na janela pós-deploy do monitor p95.
+- Monitor de memória passou de `Alert` para `Warn`; p95 permanece `OK`.
+
+**Ressalva:** a margem continua pequena (~12% sob carga). Se a carga real crescer, a decisão correta é aumentar `memory.request` e aceitar o terceiro node. As flags não devem ser reduzidas mais sem novo teste.
