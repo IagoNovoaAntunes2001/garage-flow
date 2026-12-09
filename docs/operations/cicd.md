@@ -73,3 +73,10 @@ Conta do projeto confirmada: `192813646576` (EKS `garage-flow-shared`, RDS `gara
 - **`infra-kubernetes`:** `apply-homologacao` verde. O primeiro apply foi parcial (`vpc-cni` ok; `coredns`/`kube-proxy` 403); a role de deploy recebeu `eks:UpdateAddon` restrito a esses add-ons e o re-apply concluiu (coredns `eksbuild.42`, kube-proxy `eksbuild.45`). `AWS_CICD_APPLY_ENABLED=true`.
 - **`auth-lambda`:** plan ok, mas `apply-homologacao` falha na leitura de SQS/DynamoDB/SES porque a role `garage-flow-auth-homologacao-deployer` não tem permissões de notificações. `AWS_CICD_APPLY_ENABLED` foi removido até estender a policy.
 - **Aplicação (`garage-flow`):** o `cd.yml` usa `workflow_run`, que só executa a versão presente na branch padrão (`main`). Enquanto `develop` não for promovida a `main`, o deploy automático não dispara. `AWS_CICD_ENABLED` ainda não foi ligado nesse repo.
+
+### Atualização — 2026-12-09 (deploy da aplicação)
+
+- `develop` promovida a `main` (PR #64); `cd.yml` agora existe na branch padrão e o `workflow_run` dispara em `develop`. Produção segue `skipped` (`AWS_PROD_DEPLOY_ENABLED` indefinido).
+- Corrigidos até o `kubectl`: `ecr:BatchGetImage` e `rds:DescribeDBInstances` na role `garage-flow-platform-deployer`; o workflow passou a renderizar host RDS, fila SQS, tag de versão e `NOTIFICATIONS_ENABLED` reais (antes aplicava placeholders e regravava `DATABASE_URL` sem `sslmode` e com banco errado). `kubectl diff` contra homologação: apenas a tag de versão muda.
+- `auth-lambda`: policy de notificações e `UpdateFunctionCode`/`UpdateFunctionConfiguration` adicionadas ao deployer (`enable_auth_homologacao_notifications`); `apply-homologacao` verde e as três Lambdas `Active/Successful`. `AWS_CICD_APPLY_ENABLED=true` nos três repos de infra.
+- **Bloqueio atual:** o endpoint público do EKS aceita só `eks_public_access_cidrs` (IP do operador), então o `kubectl` dos runners hospedados do GitHub dá timeout. Opções: (a) runner dentro da VPC (CodeBuild/self-hosted), (b) abrir o endpoint para os ranges do GitHub Actions (superfície maior), (c) deploy da aplicação por operador. Decisão pendente.
