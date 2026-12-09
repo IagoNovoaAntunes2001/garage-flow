@@ -80,3 +80,9 @@ Conta do projeto confirmada: `192813646576` (EKS `garage-flow-shared`, RDS `gara
 - Corrigidos até o `kubectl`: `ecr:BatchGetImage` e `rds:DescribeDBInstances` na role `garage-flow-platform-deployer`; o workflow passou a renderizar host RDS, fila SQS, tag de versão e `NOTIFICATIONS_ENABLED` reais (antes aplicava placeholders e regravava `DATABASE_URL` sem `sslmode` e com banco errado). `kubectl diff` contra homologação: apenas a tag de versão muda.
 - `auth-lambda`: policy de notificações e `UpdateFunctionCode`/`UpdateFunctionConfiguration` adicionadas ao deployer (`enable_auth_homologacao_notifications`); `apply-homologacao` verde e as três Lambdas `Active/Successful`. `AWS_CICD_APPLY_ENABLED=true` nos três repos de infra.
 - **Bloqueio atual:** o endpoint público do EKS aceita só `eks_public_access_cidrs` (IP do operador), então o `kubectl` dos runners hospedados do GitHub dá timeout. Opções: (a) runner dentro da VPC (CodeBuild/self-hosted), (b) abrir o endpoint para os ranges do GitHub Actions (superfície maior), (c) deploy da aplicação por operador. Decisão pendente.
+
+### Atualização — 2026-12-09 (produção)
+
+- Deploy automático de produção validado: `main` → aprovação do environment `producao` → CodeBuild na VPC → namespace `producao`. Detalhes e limitações em `docs/operations/phase-3-final-validation.md`.
+- `AWS_PROD_DEPLOY_ENABLED=true` no repositório `garage-flow`; sem a aprovação do revisor nada é implantado.
+- `cd.yml` e `deploy-k8s.sh` renderizam por ambiente (`homologacao` → `$NAMESPACE`); produção usa 1 réplica e Service `ClusterIP`.
