@@ -270,3 +270,26 @@ approvals, tracking) running on AWS behind API Gateway with CPF-based customer l
   production through `cd.yml` with GitHub OIDC, disabled until enabled by variable. See
   [CI/CD](docs/operations/cicd.md) and [environment contract](docs/operations/phase-3-environment-contract.md).
 - Observability: Datadog logs, traces, metrics and dashboards ([validation](docs/operations/observability-validation.md)).
+
+## Guia da fase 3 (entrega)
+
+**Propósito:** API da oficina (monólito modular em Kotlin/Spring Boot) executando em Kubernetes (EKS), atrás do API Gateway, com autenticação JWT e observabilidade Datadog.
+
+**Tecnologias:** Kotlin, Spring Boot, PostgreSQL (RDS), Docker, Kubernetes (HPA 2–3 réplicas, PDB, Cluster Autoscaler), GitHub Actions, AWS CodeBuild (deploy dentro da VPC), Datadog.
+
+**Execução local:** `docker compose up` (ver seções acima). **Deploy:** push em `develop` executa `Build and test`; ao concluir, `cd.yml` publica a imagem no ECR e aciona o CodeBuild dentro da VPC, que renderiza e aplica `k8s/` em `homologacao` com rollback automático. Produção é manual, com aprovação (ver `docs/operations/cicd.md`).
+
+**Diagrama deste repositório:**
+
+```mermaid
+flowchart LR
+  Dev[PR/merge em develop] --> CI[GitHub Actions: build, testes, Trivy]
+  CI --> ECR[(ECR)]
+  CI --> CB[CodeBuild na VPC]
+  CB -->|kubectl apply| EKS[EKS: Deployment garage-flow + HPA + PDB]
+  EKS --> RDS[(RDS PostgreSQL)]
+  EKS --> DD[Datadog]
+  GW[API Gateway] --> NLB[NLB interno] --> EKS
+```
+
+**APIs:** [OpenAPI](https://github.com/IagoNovoaAntunes2001/garage-flow/blob/main/docs/api/openapi.json) · [Postman](https://github.com/IagoNovoaAntunes2001/garage-flow/blob/main/docs/api/garage-flow.postman_collection.json) · [guia](https://github.com/IagoNovoaAntunes2001/garage-flow/blob/main/docs/api/README.md).
