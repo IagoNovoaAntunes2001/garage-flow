@@ -113,10 +113,10 @@
 - [x] T067 [P] [US5] Criar README final em `garage-flow-infra-database:README.md` com arquitetura, backup/restore, dependências, pipelines e guardrails.
 - [x] T068 [US5] Atualizar OpenAPI/Postman/Insomnia da fase 3 em `garage-flow:docs/api/`, incluindo autenticação CPF e rotas protegidas.
 - [x] T069 [US5] Criar roteiro do vídeo de até 15 minutos em `garage-flow:docs/submission/phase-3-video-script.md`, cobrindo exatamente autenticação, pipeline, deploy, APIs protegidas, dashboard, logs e traces.
-- [ ] T070 [US5] Gravar, revisar e publicar vídeo no YouTube/Vimeo como público ou não listado; registrar link e evidências em `garage-flow:docs/submission/`.
+- [x] T070 CONCLUÍDO 2026-12-09: vídeo publicado como não listado em <https://youtu.be/ekeHmbFtw4g>; link registrado em `docs/submission/phase-3-submission.pdf` e no README. [US5] Gravar, revisar e publicar vídeo no YouTube/Vimeo como público ou não listado; registrar link e evidências em `garage-flow:docs/submission/`.
 - [x] T071 CONCLUÍDO 2026-12-09: revisão em `docs/submission/phase-3-repo-review.md`. [US5] Revisar os quatro repositórios contra checklist do enunciado: código, CI/CD, README, Dockerfile quando aplicável, deploy ativo, Swagger/Postman e diagramas.
 - [x] T072 CONCLUÍDO 2026-12-08: `gh api .../collaborators/soat-architecture/permission` retornou `write` nos quatro repositórios. [US5] Confirmar novamente presença de `soat-architecture` nos quatro repositórios e registrar evidência final.
-- [ ] T073 PARCIAL 2026-12-08: PDF gerado com links, acesso e ambientes; falta o link do vídeo (T070). [US5] Criar PDF único para o portal em `garage-flow:docs/submission/phase-3-submission.pdf` ou exportação equivalente, contendo links dos quatro repos, vídeo, documentação e confirmação de acesso.
+- [x] T073 CONCLUÍDO 2026-12-09: PDF regenerado com link do vídeo, links dos quatro repos, documentação, deploys e confirmação de acesso `soat-architecture` (write nos quatro). Gerador versionado em `scripts/generate-submission-pdf.py`. [US5] Criar PDF único para o portal em `garage-flow:docs/submission/phase-3-submission.pdf` ou exportação equivalente, contendo links dos quatro repos, vídeo, documentação e confirmação de acesso.
 - [x] T074 CONCLUÍDO 2026-12-09: retrospectiva e valores reais em `docs/operations/phase-3-cost-retrospective.md`. [US5] Executar retrospectiva/checagem final de custos AWS+Datadog e documentar o que permanece ativo, o que pode ser desligado e como reaprovisionar.
 
 ## Fase 4B — Notificações serverless (decisão confirmada em 2026-12-03)
