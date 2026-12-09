@@ -25,6 +25,8 @@ jobs:
       ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY_URL }}
       CLUSTER: ${{ vars.EKS_CLUSTER_NAME }}
       DB_INSTANCE: ${{ vars.RDS_INSTANCE_ID }}
+      NOTIFICATION_SQS_QUEUE_URL: ${{ vars.NOTIFICATION_SQS_QUEUE_URL }}
+      NOTIFICATIONS_ENABLED: ${{ vars.NOTIFICATIONS_ENABLED || 'false' }}
       NAMESPACE: ${{ vars.K8S_NAMESPACE }}
       IMAGE_TAG: ${{ github.event.workflow_run.head_sha }}-${{ github.event.workflow_run.id }}-${{ github.event.workflow_run.run_attempt }}
     steps:
@@ -62,13 +64,13 @@ jobs:
           database_host=$(aws rds describe-db-instances --region "$AWS_REGION" --db-instance-identifier "$DB_INSTANCE" --query 'DBInstances[0].Endpoint.Address' --output text)
           test -n "$database_host"
           render() {
-            sed -e "s/namespace: homologacao/namespace: $NAMESPACE/" -e "s/tags.datadoghq.com\/version: \"dev\"/tags.datadoghq.com\/version: \"$IMAGE_TAG\"/" -e "/name: APP_VERSION/{n;s/value: \"dev\"/value: \"$IMAGE_TAG\"/;}" "$1"
+            sed -e "s/namespace: homologacao/namespace: $NAMESPACE/" -e "s/replace-with-image-tag/$IMAGE_TAG/g" -e "s/replace-with-rds-host.invalid/$database_host/" -e "s|replace-with-notification-queue-url|$NOTIFICATION_SQS_QUEUE_URL|" -e "s|NOTIFICATIONS_ENABLED: \"false\"|NOTIFICATIONS_ENABLED: \"$NOTIFICATIONS_ENABLED\"|" "$1"
           }
+          test -n "$NOTIFICATION_SQS_QUEUE_URL"
           render k8s/configmap.yaml | kubectl apply -f -
           render k8s/runtime-config.yaml | kubectl apply -f -
           render k8s/service.yaml | kubectl apply -f -
           render k8s/hpa.yaml | kubectl apply -f -
-          kubectl create configmap garage-flow-runtime -n "$NAMESPACE" --from-literal="DATABASE_URL=jdbc:postgresql://$database_host:5432/garageflow" --dry-run=client -o yaml | kubectl apply -f -
           render k8s/deployment.yaml > "$RUNNER_TEMP/deployment.yaml"
           kubectl set image --local -f "$RUNNER_TEMP/deployment.yaml" backend="$ECR_REPOSITORY:$IMAGE_TAG" -o yaml | kubectl apply -f -
       - name: Wait for rollout and roll back on failure
